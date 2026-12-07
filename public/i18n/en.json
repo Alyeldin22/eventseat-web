@@ -1,0 +1,71 @@
+{
+  "app": {
+    "name": "EventSeat",
+    "tagline": "Find the best seats. Never double-booked.",
+    "skipToContent": "Skip to main content",
+    "footer": "EventSeat · built with Angular and Node.js"
+  },
+  "nav": {
+    "home": "Home",
+    "main": "Main navigation"
+  },
+  "language": {
+    "label": "Language",
+    "switchTo": "Switch language to {{name}}"
+  },
+  "home": {
+    "hero": {
+      "title": "Book live events with confidence",
+      "subtitle": "Interactive seat maps, fair seat holds, waitlists and smart pricing - in English and Arabic."
+    },
+    "status": {
+      "title": "System status",
+      "api": "API",
+      "database": "Database",
+      "checking": "Checking…",
+      "up": "Operational",
+      "down": "Unavailable",
+      "latency": "{{ms}} ms",
+      "retry": "Check again"
+    },
+    "features": {
+      "title": "What's coming",
+      "seatMap": {
+        "title": "Interactive seat maps",
+        "body": "Keyboard-accessible seat selection that works left-to-right and right-to-left."
+      },
+      "holds": {
+        "title": "Fair seat holds",
+        "body": "Seats are held for you with a countdown and can never be sold twice."
+      },
+      "bestSeats": {
+        "title": "Best seats for your group",
+        "body": "One click finds adjacent seats scored by view and price."
+      },
+      "live": {
+        "title": "Live updates",
+        "body": "See seats being taken in real time and get your QR ticket instantly."
+      }
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "message": "The page you are looking for does not exist or has moved.",
+    "back": "Back to home"
+  },
+  "errors": {
+    "VALIDATION_ERROR": "Some fields are invalid. Please check and try again.",
+    "MALFORMED_JSON": "The request could not be read.",
+    "PAYLOAD_TOO_LARGE": "The request is too large.",
+    "BAD_REQUEST": "The request could not be processed.",
+    "UNAUTHORIZED": "Please sign in to continue.",
+    "FORBIDDEN": "You do not have permission to do that.",
+    "NOT_FOUND": "We could not find what you were looking for.",
+    "ROUTE_NOT_FOUND": "This endpoint does not exist.",
+    "CONFLICT": "That conflicts with the current state. Please refresh and try again.",
+    "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again shortly.",
+    "INTERNAL_ERROR": "Something went wrong on our side.",
+    "NETWORK_ERROR": "Cannot reach the server. Check your connection.",
+    "UNKNOWN_ERROR": "An unexpected error occurred."
+  }
+}
