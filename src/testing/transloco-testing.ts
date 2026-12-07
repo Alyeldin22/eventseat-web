@@ -6,7 +6,7 @@ import en from '../../public/i18n/en.json';
 export function getTranslocoTestingModule(options: TranslocoTestingOptions = {}) {
   return TranslocoTestingModule.forRoot({
     langs: { en, ar },
-    translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: 'en' },
+    translocoConfig: { availableLangs: ['en', 'ar'], defaultLang: 'en', reRenderOnLangChange: true },
     preloadLangs: true,
     ...options,
   });
