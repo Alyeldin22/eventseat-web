@@ -187,6 +187,7 @@ describe('AuthStore', () => {
 
       expect(count).toBe(3);
       expect(store.isAuthenticated()).toBeFalse();
+      expect(store.endedReasonKey()).toBe('auth.account.signedOutEverywhere');
     });
   });
 });

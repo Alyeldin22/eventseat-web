@@ -109,7 +109,7 @@
       "memberSince": "عضو منذ",
       "signOut": "تسجيل الخروج",
       "signOutEverywhere": "تسجيل الخروج من كل الأجهزة",
-      "signedOutEverywhere": "تم تسجيل خروجك من {{count}} جلسات."
+      "signedOutEverywhere": "تم تسجيل خروجك من كل الأجهزة."
     },
     "organizer": {
       "title": "مساحة المنظِّم",

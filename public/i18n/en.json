@@ -109,7 +109,7 @@
       "memberSince": "Member since",
       "signOut": "Sign out",
       "signOutEverywhere": "Sign out on all devices",
-      "signedOutEverywhere": "You were signed out on {{count}} sessions."
+      "signedOutEverywhere": "You have been signed out on all devices."
     },
     "organizer": {
       "title": "Organizer area",

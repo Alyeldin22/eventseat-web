@@ -121,7 +121,7 @@ export class AuthStore {
   logoutEverywhere(): Observable<number> {
     return this.api.logoutEverywhere().pipe(
       map((response) => response.sessionsRevoked ?? 0),
-      tap(() => this.endSession(null)),
+      tap(() => this.endSession('auth.account.signedOutEverywhere')),
     );
   }
 
