@@ -31,7 +31,9 @@ describe('ApiClient', () => {
     let data: { id: string } | undefined;
     client.get<{ id: string }>('/events/1').subscribe((value) => (data = value));
 
-    backend.expectOne('http://api.test/api/v1/events/1').flush({ success: true, data: { id: '1' } });
+    backend
+      .expectOne('http://api.test/api/v1/events/1')
+      .flush({ success: true, data: { id: '1' } });
 
     expect(data).toEqual({ id: '1' });
   });
@@ -43,5 +45,28 @@ describe('ApiClient', () => {
     expect(req.request.params.get('page')).toBe('2');
     expect(req.request.params.get('q')).toBe('jazz');
     req.flush({ success: true, data: [] });
+  });
+
+  it('passes credentials and headers through for posts', () => {
+    client
+      .post('/auth/refresh', {}, { withCredentials: true, headers: { 'X-Requested-With': 'x' } })
+      .subscribe();
+
+    const req = backend.expectOne('http://api.test/api/v1/auth/refresh');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBeTrue();
+    expect(req.request.headers.get('X-Requested-With')).toBe('x');
+    req.flush({ success: true, data: null });
+  });
+
+  it('unwraps patch responses', () => {
+    let data: { role: string } | undefined;
+    client.patch<{ role: string }>('/users/1/role', { role: 'ADMIN' }).subscribe((v) => (data = v));
+
+    const req = backend.expectOne('http://api.test/api/v1/users/1/role');
+    expect(req.request.method).toBe('PATCH');
+    req.flush({ success: true, data: { role: 'ADMIN' } });
+
+    expect(data).toEqual({ role: 'ADMIN' });
   });
 });
