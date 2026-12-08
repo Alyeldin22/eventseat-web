@@ -38,3 +38,10 @@ export class ApiError extends Error {
     return new ApiError(ClientErrorCode.UNKNOWN_ERROR, error.message, error.status);
   }
 }
+
+/** Translation key for any error thrown by an HTTP call (or anything else). */
+export function errorKeyOf(error: unknown): string {
+  return error instanceof ApiError
+    ? error.translationKey
+    : `errors.${ClientErrorCode.UNKNOWN_ERROR}`;
+}

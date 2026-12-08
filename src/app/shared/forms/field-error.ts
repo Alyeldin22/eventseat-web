@@ -9,13 +9,13 @@ import { type ValidationMessage } from './validation-messages';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (message(); as m) {
-      <p *transloco="let t" [id]="id()" class="mt-1 text-sm text-rose-600">
+      <p *transloco="let t" [id]="errorId()" class="mt-1 text-sm text-rose-600">
         {{ t(m.key, m.params) }}
       </p>
     }
   `,
 })
 export class FieldError {
-  readonly id = input.required<string>();
+  readonly errorId = input.required<string>();
   readonly message = input<ValidationMessage | null>(null);
 }
