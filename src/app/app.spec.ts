@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { getTranslocoTestingModule } from '../testing/transloco-testing';
@@ -8,7 +10,8 @@ describe('App', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [App, getTranslocoTestingModule()],
-      providers: [provideRouter([])],
+      // The header reads the AuthStore, whose API client needs HttpClient.
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
   });
 
