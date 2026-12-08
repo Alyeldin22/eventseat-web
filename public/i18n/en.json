@@ -7,7 +7,13 @@
   },
   "nav": {
     "home": "Home",
-    "main": "Main navigation"
+    "main": "Main navigation",
+    "signIn": "Sign in",
+    "register": "Create account",
+    "account": "My account",
+    "organizer": "Organizer",
+    "signOut": "Sign out",
+    "userMenu": "Account menu"
   },
   "language": {
     "label": "Language",
@@ -53,6 +59,64 @@
     "message": "The page you are looking for does not exist or has moved.",
     "back": "Back to home"
   },
+  "auth": {
+    "fields": {
+      "name": "Full name",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "role": "I want to"
+    },
+    "roles": {
+      "ATTENDEE": "Attendee",
+      "ORGANIZER": "Organizer",
+      "ADMIN": "Administrator"
+    },
+    "roleOptions": {
+      "ATTENDEE": "Book tickets",
+      "ORGANIZER": "Organize events"
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordHint": "At least 8 characters, with a letter and a number.",
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to book seats and manage your tickets.",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "noAccount": "New to EventSeat?",
+      "toRegister": "Create an account"
+    },
+    "register": {
+      "title": "Create your account",
+      "subtitle": "Book the best seats in a few clicks.",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "haveAccount": "Already have an account?",
+      "toLogin": "Sign in"
+    },
+    "validation": {
+      "required": "This field is required.",
+      "email": "Enter a valid email address.",
+      "minLength": "Must be at least {{min}} characters.",
+      "maxLength": "Must be at most {{max}} characters.",
+      "passwordStrength": "Use at least one letter and one number.",
+      "passwordMismatch": "Passwords do not match."
+    },
+    "account": {
+      "title": "My account",
+      "role": "Role",
+      "memberSince": "Member since",
+      "signOut": "Sign out",
+      "signOutEverywhere": "Sign out on all devices",
+      "signedOutEverywhere": "You were signed out on {{count}} sessions."
+    },
+    "organizer": {
+      "title": "Organizer area",
+      "body": "Event management arrives on Day 3. Only organizers and admins can see this page."
+    },
+    "sessionExpired": "Your session has ended. Please sign in again."
+  },
   "errors": {
     "VALIDATION_ERROR": "Some fields are invalid. Please check and try again.",
     "MALFORMED_JSON": "The request could not be read.",
@@ -60,9 +124,15 @@
     "BAD_REQUEST": "The request could not be processed.",
     "UNAUTHORIZED": "Please sign in to continue.",
     "FORBIDDEN": "You do not have permission to do that.",
+    "INVALID_CREDENTIALS": "Email or password is incorrect.",
+    "EMAIL_TAKEN": "An account with this email already exists.",
+    "TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
+    "TOKEN_INVALID": "Your session is no longer valid. Please sign in again.",
+    "REFRESH_TOKEN_REUSED": "For your security we signed you out because your session was used from somewhere else.",
     "NOT_FOUND": "We could not find what you were looking for.",
     "ROUTE_NOT_FOUND": "This endpoint does not exist.",
     "CONFLICT": "That conflicts with the current state. Please refresh and try again.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Please wait a moment and try again.",
     "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again shortly.",
     "INTERNAL_ERROR": "Something went wrong on our side.",
     "NETWORK_ERROR": "Cannot reach the server. Check your connection.",
