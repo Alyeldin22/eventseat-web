@@ -7,7 +7,13 @@
   },
   "nav": {
     "home": "Home",
-    "main": "Main navigation"
+    "main": "Main navigation",
+    "account": "My account",
+    "organizer": "Organizer",
+    "signIn": "Sign in",
+    "register": "Create account",
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as {{name}}"
   },
   "language": {
     "label": "Language",
@@ -66,6 +72,73 @@
     "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Please try again shortly.",
     "INTERNAL_ERROR": "Something went wrong on our side.",
     "NETWORK_ERROR": "Cannot reach the server. Check your connection.",
-    "UNKNOWN_ERROR": "An unexpected error occurred."
+    "UNKNOWN_ERROR": "An unexpected error occurred.",
+    "INVALID_CREDENTIALS": "Email or password is incorrect.",
+    "TOKEN_EXPIRED": "Your session has expired. Please sign in again.",
+    "INVALID_TOKEN": "Your session is no longer valid. Please sign in again.",
+    "REFRESH_TOKEN_REUSED": "For your security we signed you out. Please sign in again.",
+    "EMAIL_ALREADY_REGISTERED": "An account with this email already exists.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Please wait a few minutes and try again."
+  },
+  "roles": {
+    "ADMIN": "Admin",
+    "ORGANIZER": "Organizer",
+    "ATTENDEE": "Attendee"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid email address.",
+    "minLength": "Must be at least {{min}} characters.",
+    "maxLength": "Must be at most {{max}} characters.",
+    "passwordLetter": "Must contain at least one letter.",
+    "passwordDigit": "Must contain at least one digit."
+  },
+  "auth": {
+    "fields": {
+      "name": "Full name",
+      "email": "Email",
+      "password": "Password",
+      "role": "I want to"
+    },
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordHint": "At least 8 characters, with a letter and a digit.",
+    "roleOptions": {
+      "ATTENDEE": "Book tickets",
+      "ORGANIZER": "Organize events"
+    },
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to book seats and manage your tickets.",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "noAccount": "New to EventSeat?",
+      "registerLink": "Create an account",
+      "sessionExpired": "Your session has ended. Please sign in again."
+    },
+    "register": {
+      "title": "Create your account",
+      "subtitle": "It takes less than a minute.",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Sign in"
+    }
+  },
+  "account": {
+    "title": "My account",
+    "name": "Name",
+    "email": "Email",
+    "role": "Role",
+    "memberSince": "Member since"
+  },
+  "organizer": {
+    "title": "Organizer dashboard",
+    "body": "Event and venue management arrives in the next release."
+  },
+  "forbidden": {
+    "title": "Access denied",
+    "message": "Your account does not have permission to open this page.",
+    "back": "Back to home"
   }
 }
