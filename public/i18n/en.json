@@ -13,7 +13,8 @@
     "signIn": "Sign in",
     "register": "Create account",
     "signOut": "Sign out",
-    "signedInAs": "Signed in as {{name}}"
+    "signedInAs": "Signed in as {{name}}",
+    "events": "Events"
   },
   "language": {
     "label": "Language",
@@ -22,7 +23,8 @@
   "home": {
     "hero": {
       "title": "Book live events with confidence",
-      "subtitle": "Interactive seat maps, fair seat holds, waitlists and smart pricing - in English and Arabic."
+      "subtitle": "Interactive seat maps, fair seat holds, waitlists and smart pricing - in English and Arabic.",
+      "cta": "Browse events"
     },
     "status": {
       "title": "System status",
@@ -78,7 +80,11 @@
     "INVALID_TOKEN": "Your session is no longer valid. Please sign in again.",
     "REFRESH_TOKEN_REUSED": "For your security we signed you out. Please sign in again.",
     "EMAIL_ALREADY_REGISTERED": "An account with this email already exists.",
-    "TOO_MANY_REQUESTS": "Too many attempts. Please wait a few minutes and try again."
+    "TOO_MANY_REQUESTS": "Too many attempts. Please wait a few minutes and try again.",
+    "INVALID_STATUS_TRANSITION": "That change is not allowed for the event's current status.",
+    "EVENT_NOT_EDITABLE": "This event can no longer be changed.",
+    "EVENT_SCHEDULE_CONFLICT": "The venue is already booked at that time.",
+    "VENUE_IN_USE": "This venue still has events, so it cannot be deleted."
   },
   "roles": {
     "ADMIN": "Admin",
@@ -91,7 +97,13 @@
     "minLength": "Must be at least {{min}} characters.",
     "maxLength": "Must be at most {{max}} characters.",
     "passwordLetter": "Must contain at least one letter.",
-    "passwordDigit": "Must contain at least one digit."
+    "passwordDigit": "Must contain at least one digit.",
+    "min": "Must be at least {{min}}.",
+    "max": "Must be at most {{max}}.",
+    "endsAfterStart": "Must be after the start time.",
+    "url": "Enter a valid https:// address.",
+    "integer": "Must be a whole number.",
+    "standList": "Enter stand numbers separated by commas."
   },
   "auth": {
     "fields": {
@@ -134,11 +146,180 @@
   },
   "organizer": {
     "title": "Organizer dashboard",
-    "body": "Event and venue management arrives in the next release."
+    "subtitle": "Create venues and events, publish them and keep them up to date.",
+    "newEvent": "New event",
+    "newVenue": "New venue",
+    "myEvents": "My events",
+    "empty": "You have not created any events yet.",
+    "all": "All",
+    "loading": "Loading your events…",
+    "table": {
+      "event": "Event",
+      "date": "Date",
+      "venue": "Venue",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": {
+      "view": "View",
+      "edit": "Edit",
+      "publish": "Publish",
+      "cancel": "Cancel event",
+      "delete": "Delete"
+    },
+    "confirm": {
+      "cancel": "Cancel \"{{title}}\"? This cannot be undone.",
+      "delete": "Delete the draft \"{{title}}\"? This cannot be undone."
+    },
+    "done": {
+      "published": "Event published.",
+      "cancelled": "Event cancelled.",
+      "deleted": "Draft deleted."
+    },
+    "eventForm": {
+      "createTitle": "Create an event",
+      "editTitle": "Edit event",
+      "title": "Title",
+      "description": "Description",
+      "category": "Category",
+      "venue": "Venue",
+      "venuePlaceholder": "Choose a venue",
+      "noVenues": "There are no venues yet.",
+      "createVenue": "Create a venue",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "currency": "Currency",
+      "prices": "Ticket prices",
+      "priceHint": "Leave a seat type empty to charge the standard price.",
+      "tags": "Tags",
+      "tagsHint": "Separate tags with commas.",
+      "imageUrl": "Image URL",
+      "publish": "Publish now (otherwise saved as a draft)",
+      "submitCreate": "Create event",
+      "submitEdit": "Save changes",
+      "saving": "Saving…",
+      "back": "Back to dashboard",
+      "venueLocked": "The venue can only change while the event is a draft.",
+      "conflict": "Clashes with \"{{title}}\" at the same venue."
+    },
+    "venueForm": {
+      "title": "Create a venue",
+      "name": "Venue name",
+      "city": "City",
+      "address": "Address",
+      "layout": "Layout",
+      "capacity": "Capacity: {{count}} seats",
+      "calculating": "Calculating capacity…",
+      "submit": "Create venue",
+      "saving": "Saving…",
+      "back": "Back to dashboard",
+      "fields": {
+        "orchestraRows": "Orchestra rows",
+        "balconyRows": "Balcony rows",
+        "seatsPerRow": "Seats per row",
+        "frontRowSeats": "Seats in the front row",
+        "rowWidening": "Extra seats per row going back",
+        "premiumRows": "Premium front rows",
+        "stands": "Stands",
+        "rowsPerStand": "Rows per stand",
+        "vipStands": "VIP stands",
+        "vipStandsHint": "Stand numbers separated by commas, e.g. 1, 3.",
+        "rows": "Rows",
+        "aisleEvery": "Aisle after every N seats (0 = no aisles)"
+      }
+    }
   },
   "forbidden": {
     "title": "Access denied",
     "message": "Your account does not have permission to open this page.",
     "back": "Back to home"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "status": "Page {{page}} of {{total}}"
+  },
+  "events": {
+    "list": {
+      "title": "Upcoming events",
+      "subtitle": "Concerts, matches, plays and more - pick a seat you love.",
+      "search": "Search events",
+      "searchPlaceholder": "Title, venue or city",
+      "city": "City",
+      "cityPlaceholder": "Any city",
+      "categories": "Categories",
+      "sort": "Sort by",
+      "clear": "Clear filters",
+      "results": "{{count}} events",
+      "empty": "No events match your filters.",
+      "loading": "Loading events…",
+      "retry": "Try again"
+    },
+    "sort": {
+      "date": "Date: soonest first",
+      "dateDesc": "Date: latest first",
+      "price": "Price: low to high",
+      "priceDesc": "Price: high to low",
+      "newest": "Recently added"
+    },
+    "categories": {
+      "CONCERT": "Concert",
+      "THEATER": "Theatre",
+      "SPORTS": "Sports",
+      "CONFERENCE": "Conference",
+      "COMEDY": "Comedy",
+      "FESTIVAL": "Festival",
+      "OTHER": "Other"
+    },
+    "status": {
+      "DRAFT": "Draft",
+      "PUBLISHED": "Published",
+      "CANCELLED": "Cancelled"
+    },
+    "card": {
+      "from": "From {{price}}",
+      "view": "View details"
+    },
+    "details": {
+      "back": "All events",
+      "when": "When",
+      "where": "Where",
+      "seats": "{{count}} seats",
+      "prices": "Ticket prices",
+      "seatType": "Seat type",
+      "price": "Price",
+      "available": "Seats",
+      "seatMap": "Seat map",
+      "seatMapHint": "Seat selection opens soon. Colours show the seat types.",
+      "seatMapLabel": "Seat map of {{venue}} with {{count}} seats",
+      "stage": "Stage",
+      "field": "Field",
+      "cancelled": "This event has been cancelled.",
+      "draft": "Draft: only you and admins can see this page.",
+      "tags": "Tags",
+      "edit": "Edit event",
+      "loading": "Loading event…",
+      "about": "About this event"
+    }
+  },
+  "venues": {
+    "seatCategories": {
+      "STANDARD": "Standard",
+      "PREMIUM": "Premium",
+      "VIP": "VIP",
+      "ACCESSIBLE": "Accessible"
+    },
+    "layoutTypes": {
+      "THEATER": "Theatre",
+      "STADIUM": "Stadium",
+      "FLAT": "Flat floor"
+    },
+    "sections": {
+      "ORCHESTRA": "Orchestra",
+      "BALCONY": "Balcony",
+      "STAND": "Stand {{index}}",
+      "FLOOR": "Floor"
+    }
   }
 }
