@@ -11,10 +11,18 @@ interface Message {
 function toMessage(errors: ValidationErrors): Message | null {
   if (errors['required']) return { key: 'validation.required' };
   if (errors['email']) return { key: 'validation.email' };
-  const min = errors['minlength'] as { requiredLength: number } | undefined;
-  if (min) return { key: 'validation.minLength', params: { min: min.requiredLength } };
-  const max = errors['maxlength'] as { requiredLength: number } | undefined;
-  if (max) return { key: 'validation.maxLength', params: { max: max.requiredLength } };
+  const minLength = errors['minlength'] as { requiredLength: number } | undefined;
+  if (minLength) return { key: 'validation.minLength', params: { min: minLength.requiredLength } };
+  const maxLength = errors['maxlength'] as { requiredLength: number } | undefined;
+  if (maxLength) return { key: 'validation.maxLength', params: { max: maxLength.requiredLength } };
+  const min = errors['min'] as { min: number } | undefined;
+  if (min) return { key: 'validation.min', params: { min: min.min } };
+  const max = errors['max'] as { max: number } | undefined;
+  if (max) return { key: 'validation.max', params: { max: max.max } };
+  if (errors['integer']) return { key: 'validation.integer' };
+  if (errors['url']) return { key: 'validation.url' };
+  if (errors['endsAfterStart']) return { key: 'validation.endsAfterStart' };
+  if (errors['standList']) return { key: 'validation.standList' };
   if (errors['passwordLetter']) return { key: 'validation.passwordLetter' };
   if (errors['passwordDigit']) return { key: 'validation.passwordDigit' };
   if (typeof errors['server'] === 'string') return { key: errors['server'] };

@@ -32,4 +32,20 @@ describe('FieldError', () => {
       'An account with this email already exists.',
     );
   });
+
+  it('interpolates numeric minimums', () => {
+    expect(render({ min: { min: 1, actual: 0 } })).toBe('Must be at least 1.');
+  });
+
+  it('interpolates numeric maximums', () => {
+    expect(render({ max: { max: 60, actual: 99 } })).toBe('Must be at most 60.');
+  });
+
+  it('shows the end-after-start rule', () => {
+    expect(render({ endsAfterStart: true })).toBe('Must be after the start time.');
+  });
+
+  it('shows the URL rule', () => {
+    expect(render({ url: true })).toBe('Enter a valid https:// address.');
+  });
 });
