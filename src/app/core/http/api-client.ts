@@ -2,9 +2,10 @@ import { HttpClient, type HttpContext, type HttpParams } from '@angular/common/h
 import { inject, Injectable } from '@angular/core';
 import { map, type Observable } from 'rxjs';
 import { API_BASE_URL } from '../config/api.config';
-import { type ApiSuccess } from './api.types';
+import { type ApiSuccess, type Paged, type PaginationMeta } from './api.types';
 
-type QueryParams = HttpParams | Record<string, string | number | boolean | readonly string[]>;
+export type QueryParams =
+  HttpParams | Record<string, string | number | boolean | readonly string[]>;
 
 export interface RequestOptions {
   params?: QueryParams;
@@ -28,6 +29,30 @@ export class ApiClient {
       .pipe(map((response) => response.data));
   }
 
+  /** List endpoints: returns the items with `meta.pagination`. */
+  getPage<T>(
+    path: string,
+    params?: QueryParams,
+    options: RequestOptions = {},
+  ): Observable<Paged<T>> {
+    return this.http
+      .get<ApiSuccess<T[]>>(this.url(path), { ...options, ...(params ? { params } : {}) })
+      .pipe(
+        map((response) => {
+          const pagination = response.meta?.['pagination'] as PaginationMeta | undefined;
+          return {
+            items: response.data,
+            pagination: pagination ?? {
+              page: 1,
+              limit: response.data.length,
+              total: response.data.length,
+              totalPages: response.data.length === 0 ? 0 : 1,
+            },
+          };
+        }),
+      );
+  }
+
   post<T, B = unknown>(path: string, body: B, options: RequestOptions = {}): Observable<T> {
     return this.http
       .post<ApiSuccess<T>>(this.url(path), body, options)
@@ -41,6 +66,17 @@ export class ApiClient {
     options: RequestOptions = {},
   ): Observable<void> {
     return this.http.post<unknown>(this.url(path), body, options).pipe(map(() => undefined));
+  }
+
+  patch<T, B = unknown>(path: string, body: B, options: RequestOptions = {}): Observable<T> {
+    return this.http
+      .patch<ApiSuccess<T>>(this.url(path), body, options)
+      .pipe(map((response) => response.data));
+  }
+
+  /** For `DELETE` endpoints that answer `204 No Content`. */
+  delete(path: string, options: RequestOptions = {}): Observable<void> {
+    return this.http.delete<unknown>(this.url(path), options).pipe(map(() => undefined));
   }
 
   url(path: string): string {

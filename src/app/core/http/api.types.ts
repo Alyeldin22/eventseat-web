@@ -5,6 +5,20 @@ export interface ApiSuccess<T> {
   meta?: Record<string, unknown>;
 }
 
+/** `meta.pagination` on list endpoints (eventseat-api/src/shared/http/pagination.ts). */
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+/** A list endpoint's data together with its pagination. */
+export interface Paged<T> {
+  items: T[];
+  pagination: PaginationMeta;
+}
+
 export interface ApiErrorBody {
   code: string;
   message: string;
