@@ -1,3 +1,5 @@
+import { registerLocaleData } from '@angular/common';
+import localeAr from '@angular/common/locales/ar';
 import {
   type EnvironmentProviders,
   inject,
@@ -12,6 +14,8 @@ import { TranslocoHttpLoader } from './transloco-http-loader';
 
 /** Transloco + language bootstrap, so the first paint is already translated. */
 export function provideI18n(): EnvironmentProviders {
+  // English locale data ships with Angular; Arabic is needed for DatePipe & co.
+  registerLocaleData(localeAr, 'ar');
   return makeEnvironmentProviders([
     provideTransloco({
       config: {
