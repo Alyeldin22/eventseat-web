@@ -10,6 +10,10 @@ export const routes: Routes = [
     title: 'EventSeat',
   },
   {
+    path: 'events',
+    loadChildren: () => import('./features/events/events.routes').then((m) => m.EVENTS_ROUTES),
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },

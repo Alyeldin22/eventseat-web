@@ -32,6 +32,16 @@ import { AuthStore } from '../auth/auth.store';
                 >{{ t('nav.home') }}</a
               >
             </li>
+            <li>
+              <a
+                routerLink="/events"
+                routerLinkActive="text-indigo-700"
+                ariaCurrentWhenActive="page"
+                class="text-slate-600 hover:text-indigo-700"
+                data-testid="nav-events"
+                >{{ t('nav.events') }}</a
+              >
+            </li>
             @if (auth.hasRole('ORGANIZER', 'ADMIN')) {
               <li>
                 <a

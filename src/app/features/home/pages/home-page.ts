@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, type OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { StatusCard } from '../components/status-card';
 import { SystemStatusStore } from '../data-access/system-status.store';
@@ -7,7 +8,7 @@ const FEATURE_KEYS = ['seatMap', 'holds', 'bestSeats', 'live'] as const;
 
 @Component({
   selector: 'es-home-page',
-  imports: [TranslocoDirective, StatusCard],
+  imports: [TranslocoDirective, StatusCard, RouterLink],
   providers: [SystemStatusStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -21,6 +22,12 @@ const FEATURE_KEYS = ['seatMap', 'holds', 'bestSeats', 'live'] as const;
             {{ t('hero.title') }}
           </h1>
           <p class="mt-4 max-w-2xl text-lg text-slate-600">{{ t('hero.subtitle') }}</p>
+          <a
+            routerLink="/events"
+            class="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-2.5 font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+            data-testid="browse-events"
+            >{{ t('hero.cta') }}</a
+          >
         </div>
 
         <es-status-card
