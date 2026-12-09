@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageSwitcher } from '../../shared/ui/language-switcher/language-switcher';
+import { AuthStore } from '../auth/auth.store';
 
 @Component({
   selector: 'es-app-header',
@@ -9,7 +10,7 @@ import { LanguageSwitcher } from '../../shared/ui/language-switcher/language-swi
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header *transloco="let t" class="border-b border-slate-200 bg-white/90 backdrop-blur">
-      <div class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3">
         <a routerLink="/" class="flex items-center gap-2 text-lg font-bold text-indigo-700">
           <span
             aria-hidden="true"
@@ -31,12 +32,62 @@ import { LanguageSwitcher } from '../../shared/ui/language-switcher/language-swi
                 >{{ t('nav.home') }}</a
               >
             </li>
+            @if (auth.hasRole('ORGANIZER', 'ADMIN')) {
+              <li>
+                <a
+                  routerLink="/organizer"
+                  routerLinkActive="text-indigo-700"
+                  ariaCurrentWhenActive="page"
+                  class="text-slate-600 hover:text-indigo-700"
+                  data-testid="nav-organizer"
+                  >{{ t('nav.organizer') }}</a
+                >
+              </li>
+            }
           </ul>
         </nav>
 
-        <es-language-switcher />
+        <div class="flex items-center gap-3 text-sm">
+          @if (auth.user(); as user) {
+            <a
+              routerLink="/account"
+              class="font-medium text-slate-700 hover:text-indigo-700"
+              [attr.title]="t('nav.signedInAs', { name: user.name })"
+              data-testid="nav-account"
+              >{{ user.name }}</a
+            >
+            <button
+              type="button"
+              class="rounded-lg border border-slate-300 px-3 py-1.5 font-medium hover:bg-slate-50"
+              data-testid="sign-out"
+              (click)="signOut()"
+            >
+              {{ t('nav.signOut') }}
+            </button>
+          } @else if (auth.status() === 'anonymous') {
+            <a
+              routerLink="/auth/login"
+              class="font-medium text-slate-700 hover:text-indigo-700"
+              data-testid="nav-sign-in"
+              >{{ t('nav.signIn') }}</a
+            >
+            <a
+              routerLink="/auth/register"
+              class="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700"
+              >{{ t('nav.register') }}</a
+            >
+          }
+          <es-language-switcher />
+        </div>
       </div>
     </header>
   `,
 })
-export class AppHeader {}
+export class AppHeader {
+  protected readonly auth = inject(AuthStore);
+  private readonly router = inject(Router);
+
+  protected signOut(): void {
+    this.auth.logout().subscribe(() => void this.router.navigateByUrl('/'));
+  }
+}
