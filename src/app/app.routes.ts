@@ -1,5 +1,5 @@
 import { type Routes } from '@angular/router';
-import { authGuard, roleGuard } from './core/auth/auth.guards';
+import { authGuard } from './core/auth/auth.guards';
 
 /** Every feature is lazy-loaded so the initial bundle stays small. */
 export const routes: Routes = [
@@ -25,9 +25,8 @@ export const routes: Routes = [
   },
   {
     path: 'organizer',
-    canActivate: [roleGuard('ORGANIZER', 'ADMIN')],
-    loadComponent: () => import('./features/organizer/organizer-page').then((m) => m.OrganizerPage),
-    title: 'EventSeat · Organizer',
+    loadChildren: () =>
+      import('./features/organizer/organizer.routes').then((m) => m.ORGANIZER_ROUTES),
   },
   {
     path: 'forbidden',
