@@ -14,7 +14,8 @@
     "register": "Create account",
     "signOut": "Sign out",
     "signedInAs": "Signed in as {{name}}",
-    "events": "Events"
+    "events": "Events",
+    "bookings": "My bookings"
   },
   "language": {
     "label": "Language",
@@ -84,7 +85,13 @@
     "INVALID_STATUS_TRANSITION": "That change is not allowed for the event's current status.",
     "EVENT_NOT_EDITABLE": "This event can no longer be changed.",
     "EVENT_SCHEDULE_CONFLICT": "The venue is already booked at that time.",
-    "VENUE_IN_USE": "This venue still has events, so it cannot be deleted."
+    "VENUE_IN_USE": "This venue still has events, so it cannot be deleted.",
+    "EVENT_NOT_BOOKABLE": "Tickets for this event are not on sale.",
+    "SEATS_UNAVAILABLE": "Some of those seats were just taken. Please choose others.",
+    "HOLD_LIMIT_EXCEEDED": "You selected more seats than one booking allows.",
+    "HOLD_ALREADY_ACTIVE": "You already have seats held for this event.",
+    "BOOKING_EXPIRED": "Your seat hold has expired. Please choose your seats again.",
+    "BOOKING_NOT_CANCELLABLE": "This booking can no longer be cancelled."
   },
   "roles": {
     "ADMIN": "Admin",
@@ -291,7 +298,7 @@
       "price": "Price",
       "available": "Seats",
       "seatMap": "Seat map",
-      "seatMapHint": "Seat selection opens soon. Colours show the seat types.",
+      "seatMapHint": "Colours show the seat types. Choose your seats to see which are still free.",
       "seatMapLabel": "Seat map of {{venue}} with {{count}} seats",
       "stage": "Stage",
       "field": "Field",
@@ -300,7 +307,9 @@
       "tags": "Tags",
       "edit": "Edit event",
       "loading": "Loading event…",
-      "about": "About this event"
+      "about": "About this event",
+      "book": "Choose seats",
+      "notOnSale": "Tickets for this event are not on sale."
     }
   },
   "venues": {
@@ -320,6 +329,88 @@
       "BALCONY": "Balcony",
       "STAND": "Stand {{index}}",
       "FLOOR": "Floor"
+    }
+  },
+  "bookings": {
+    "seatState": {
+      "available": "available",
+      "selected": "selected",
+      "mine": "held by you",
+      "held": "held by someone else",
+      "sold": "sold"
+    },
+    "seatLabel": "{{section}}, row {{row}}, seat {{number}}, {{category}}: {{state}}",
+    "seatName": "{{section}} · Row {{row}} · Seat {{number}}",
+    "legend": {
+      "label": "Seat status",
+      "available": "Available",
+      "selected": "Selected",
+      "mine": "Held by you",
+      "held": "Held",
+      "sold": "Sold"
+    },
+    "picker": {
+      "title": "Choose your seats",
+      "back": "Back to the event",
+      "mapLabel": "Seat map of {{venue}}",
+      "instructions": "Use the arrow keys to move between seats, Home and End to jump to the ends of a row, and Enter or Space to select a seat.",
+      "loading": "Loading seats…",
+      "yourSeats": "Your seats",
+      "none": "Select up to {{max}} seats on the map.",
+      "count": "{{count}} of {{max}} seats selected",
+      "limit": "You can select up to {{max}} seats at once.",
+      "total": "Total",
+      "remove": "Remove {{seat}}",
+      "clear": "Clear selection",
+      "hold": "Hold seats and continue",
+      "holding": "Holding your seats…",
+      "refresh": "Refresh availability",
+      "taken": "These seats were just taken: {{seats}}. Please choose others.",
+      "activeHold": "You already have seats held for this event.",
+      "continue": "Continue to checkout",
+      "notOnSale": "Tickets for this event are not on sale.",
+      "holdNote": "Seats are held for you for a few minutes while you check out."
+    },
+    "checkout": {
+      "title": "Checkout",
+      "loading": "Loading your booking…",
+      "heldFor": "Your seats are held for",
+      "timerLabel": "Time left to complete your booking",
+      "lastMinute": "Less than a minute left to complete your booking.",
+      "seats": "Seats",
+      "seatType": "Seat type",
+      "price": "Price",
+      "total": "Total",
+      "confirm": "Confirm booking",
+      "confirming": "Confirming…",
+      "release": "Release seats",
+      "cancel": "Cancel booking",
+      "confirmCancel": "Cancel this booking? The seats will go back on sale.",
+      "confirmRelease": "Release these seats?",
+      "confirmed": "Booking confirmed. Enjoy the event!",
+      "cancelled": "This booking was cancelled and the seats went back on sale.",
+      "expired": "Your hold expired and the seats went back on sale.",
+      "chooseAgain": "Choose seats again",
+      "myBookings": "Go to my bookings",
+      "paymentNote": "Payment is simulated in this demo: confirming completes the booking.",
+      "event": "Event",
+      "reference": "Booking reference"
+    },
+    "status": {
+      "HELD": "Held",
+      "CONFIRMED": "Confirmed",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired"
+    },
+    "list": {
+      "title": "My bookings",
+      "loading": "Loading your bookings…",
+      "empty": "You have no bookings yet.",
+      "browse": "Browse events",
+      "seats": "{{count}} seats",
+      "view": "View booking",
+      "filter": "Filter by status",
+      "all": "All"
     }
   }
 }
