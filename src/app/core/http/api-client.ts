@@ -14,6 +14,12 @@ export interface RequestOptions {
   context?: HttpContext;
 }
 
+/** Data together with the envelope's `meta` (e.g. `serverTime` for countdowns). */
+export interface WithMeta<T> {
+  data: T;
+  meta: Record<string, unknown>;
+}
+
 /**
  * Thin typed wrapper over HttpClient that unwraps the `{ success, data }`
  * envelope so feature data-access code works with plain domain types.
@@ -27,6 +33,18 @@ export class ApiClient {
     return this.http
       .get<ApiSuccess<T>>(this.url(path), { ...options, ...(params ? { params } : {}) })
       .pipe(map((response) => response.data));
+  }
+
+  /** Like `get`, but keeps the envelope's `meta`. */
+  getWithMeta<T>(path: string, params?: QueryParams): Observable<WithMeta<T>> {
+    return this.http
+      .get<ApiSuccess<T>>(this.url(path), params ? { params } : {})
+      .pipe(map(withMeta));
+  }
+
+  /** Like `post`, but keeps the envelope's `meta`. */
+  postWithMeta<T, B = unknown>(path: string, body: B): Observable<WithMeta<T>> {
+    return this.http.post<ApiSuccess<T>>(this.url(path), body).pipe(map(withMeta));
   }
 
   /** List endpoints: returns the items with `meta.pagination`. */
@@ -82,4 +100,8 @@ export class ApiClient {
   url(path: string): string {
     return `${this.baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
   }
+}
+
+function withMeta<T>(response: ApiSuccess<T>): WithMeta<T> {
+  return { data: response.data, meta: response.meta ?? {} };
 }

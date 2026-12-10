@@ -38,6 +38,21 @@ describe('ApiClient', () => {
     expect(data).toEqual({ id: '1' });
   });
 
+  it('keeps meta when asked to', () => {
+    let got: unknown;
+    client.getWithMeta('/bookings/1').subscribe((value) => (got = value));
+    backend
+      .expectOne('http://api.test/api/v1/bookings/1')
+      .flush({ success: true, data: { id: '1' }, meta: { serverTime: 'now' } });
+    expect(got).toEqual({ data: { id: '1' }, meta: { serverTime: 'now' } });
+
+    client.postWithMeta('/bookings', { a: 1 }).subscribe((value) => (got = value));
+    const req = backend.expectOne('http://api.test/api/v1/bookings');
+    expect(req.request.body).toEqual({ a: 1 });
+    req.flush({ success: true, data: { id: '2' } });
+    expect(got).toEqual({ data: { id: '2' }, meta: {} });
+  });
+
   it('sends query params', () => {
     client.get('/events', { page: 2, q: 'jazz' }).subscribe();
 
