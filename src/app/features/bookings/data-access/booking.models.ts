@@ -1,5 +1,5 @@
 import { type Currency } from '../../events/data-access/event.models';
-import { type SeatCategory } from '../../venues/data-access/venue.models';
+import { type SeatCategory, type SectionKind } from '../../venues/data-access/venue.models';
 
 /** Mirrors eventseat-api/src/modules/bookings/booking.types.ts. */
 export const BOOKING_STATUSES = ['HELD', 'CONFIRMED', 'CANCELLED', 'EXPIRED'] as const;
@@ -12,6 +12,8 @@ export interface BookedSeat {
   seatId: string;
   sectionCode: string;
   sectionName: string;
+  sectionKind: SectionKind;
+  sectionIndex: number;
   row: string;
   number: number;
   category: SeatCategory;
