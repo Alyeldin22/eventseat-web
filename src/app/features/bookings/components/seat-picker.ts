@@ -30,14 +30,16 @@ import {
 const STAGE_SPACE = 4;
 
 /** Fill per state; available seats show their category colour. */
-const STATE_FILL: Record<Exclude<SeatState, 'available'>, string> = {
+type TakenOrPicked = Exclude<SeatState, 'available'>;
+
+const STATE_FILL: Record<TakenOrPicked, string> = {
   selected: '#0f172a',
   mine: '#7c3aed',
   held: '#e2e8f0',
   sold: '#94a3b8',
 };
 
-const LEGEND: readonly SeatState[] = ['selected', 'mine', 'held', 'sold'];
+const LEGEND: readonly TakenOrPicked[] = ['selected', 'mine', 'held', 'sold'];
 
 /**
  * Interactive seat map. Each seat is a focusable checkbox; one roving

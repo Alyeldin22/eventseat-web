@@ -54,12 +54,14 @@ describe('AppHeader', () => {
     fixture.detectChanges();
 
     expect(q('nav-sign-in')?.textContent?.trim()).toBe('Sign in');
+    expect(q('nav-bookings')).toBeNull();
   });
 
   it('shows the user name and hides organizer links from attendees', () => {
     signInAs('ATTENDEE');
 
     expect(q('nav-account')?.textContent?.trim()).toBe('Aly');
+    expect(q('nav-bookings')?.textContent?.trim()).toBe('My bookings');
     expect(q('nav-organizer')).toBeNull();
   });
 
