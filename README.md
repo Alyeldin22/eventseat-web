@@ -35,9 +35,10 @@ src/app/
     http/               ApiClient, ApiError, interceptors (Accept-Language, error normalization)
     i18n/               Transloco setup, LanguageService (lang + dir), loader
     layout/             header
+    time/               ServerClock (server time offset for countdowns)
     ui/                 CONFIRM token (native confirm dialog, stubbed in tests)
   shared/
-    format/             money helpers (minor units ↔ display, per language)
+    format/             money and countdown formatting (minor units ↔ display, digits per language)
     forms/              validators shared by forms (password rules mirror the API)
     pipes/              money pipe
     ui/                 reusable presentational components (language switcher, field error, pagination)
@@ -59,7 +60,7 @@ Rules: lazy-loaded feature routes, `ChangeDetectionStrategy.OnPush` on every com
 | Guards            | `core/auth/auth.guards.ts`      | `authGuard`, `guestGuard`, `roleGuard('ORGANIZER', 'ADMIN')`. They wait for the startup session check, so a reload on a protected page doesn't bounce to login.                                                                                                                                                                                    |
 | Pages             | `features/auth/pages/`          | Translated login and register forms (typed reactive forms, field errors with `aria-describedby`, password visibility toggle, role choice). Return URLs are restricted to in-app paths.                                                                                                                                                             |
 
-Routes: `/auth/login`, `/auth/register` (guests), `/account` (signed in), `/organizer/**` (organizers and admins), `/forbidden`.
+Routes: `/auth/login`, `/auth/register` (guests), `/account`, `/events/:id/book` and `/bookings/**` (signed in), `/organizer/**` (organizers and admins), `/forbidden`.
 
 ## Events and organizer area
 
@@ -75,6 +76,17 @@ Routes: `/auth/login`, `/auth/register` (guests), `/account` (signed in), `/orga
 | Venue form          | `features/organizer/pages/venue-form-page.ts`          | `/organizer/venues/new`: pick theatre / stadium / flat and its numbers (same limits as the API); a debounced preview call shows the real capacity and seat map before saving.                                                                                                                                     |
 
 Pure mapping logic (form ↔ API payload, URL ↔ query, seat-map bounds, money) lives in plain functions next to the stores and is unit-tested on its own.
+
+## Seat selection and checkout
+
+| Piece                | File                                                    | What it does                                                                                                                                                                                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seat picker          | `features/bookings/components/seat-picker.ts`           | Interactive SVG seat map. Every seat is a `role="checkbox"` with a translated label ("Stand 3, row B, seat 7, VIP: available") and `aria-checked` / `aria-disabled`. A **roving tabindex** makes the map a single Tab stop; Enter or Space toggles a seat.                                                                                                |
+| Keyboard navigation  | `features/bookings/data-access/seat-selection.ts`       | `SeatGrid`: arrow keys follow the drawing (ArrowRight always goes to the seat drawn on the right, even in rows numbered right to left), Up/Down jump to the nearest seat in the neighbouring row (works for curved stadium rows), Home/End follow the **reading direction**, so in Arabic Home is the right-most seat. The plan itself is never mirrored. |
+| `SeatSelectionStore` | `features/bookings/data-access/seat-selection.store.ts` | Live availability (polled until WebSockets arrive), selection with a seat limit, prices per seat type and the hold request. On `SEATS_UNAVAILABLE` it drops the taken seats, tells the user which ones, and refreshes the map; on `HOLD_ALREADY_ACTIVE` it links to the running hold.                                                                     |
+| Checkout             | `features/bookings/pages/booking-page.ts`               | `/bookings/:id`: hold countdown, seat list and total, confirm / release. Buttons come from the API's `actions` list, so lifecycle rules live only on the server. When the countdown ends or the server answers `409`, the booking is re-read and shown in its real state (e.g. expired, with a link to choose seats again).                               |
+| Hold countdown       | `features/bookings/components/hold-timer.ts`            | `role="timer"` with one polite announcement when the last minute starts. Uses `ServerClock`, which applies the offset from each response's `meta.serverTime`, so a wrong device clock cannot show the wrong time left. Digits follow the language (`٠٩:٠٥`).                                                                                              |
+| My bookings          | `features/bookings/pages/my-bookings-page.ts`           | `/bookings`: the user's bookings with status filter chips and paging.                                                                                                                                                                                                                                                                                     |
 
 ## Internationalization and RTL
 
