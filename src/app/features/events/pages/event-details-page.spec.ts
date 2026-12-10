@@ -71,6 +71,18 @@ describe('EventDetailsPage', () => {
   it('flags cancelled events', () => {
     render(eventDetails({ status: 'CANCELLED' }));
     expect(el.querySelector('[data-testid=cancelled]')).not.toBeNull();
+    expect(el.querySelector('[data-testid=book]')).toBeNull();
+  });
+
+  it('links to seat selection while the event is on sale', () => {
+    render(eventDetails({ startsAt: '2999-01-01T18:00:00.000Z' }));
+    expect(el.querySelector('[data-testid=book]')?.getAttribute('href')).toBe('/events/e1/book');
+  });
+
+  it('says when a published event has already started', () => {
+    render(eventDetails({ startsAt: '2000-01-01T18:00:00.000Z' }));
+    expect(el.querySelector('[data-testid=book]')).toBeNull();
+    expect(el.querySelector('[data-testid=not-on-sale]')).not.toBeNull();
   });
 
   it('offers editing to the organizer who owns the event', () => {

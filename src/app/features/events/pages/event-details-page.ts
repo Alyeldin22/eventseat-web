@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { LanguageService } from '../../../core/i18n/language.service';
+import { ServerClock } from '../../../core/time/server-clock';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { SeatMapPreview } from '../../venues/components/seat-map-preview';
 import { categoryAccent } from '../components/category-accent';
@@ -147,6 +148,18 @@ import { EventDetailsStore } from '../data-access/event-details.store';
               <p class="mt-2 text-sm text-slate-500">
                 {{ t('events.details.seats', { count: d.venue.capacity }) }}
               </p>
+              @if (onSale()) {
+                <a
+                  [routerLink]="['/events', e.id, 'book']"
+                  class="mt-4 block rounded-lg bg-indigo-600 px-4 py-2.5 text-center font-semibold text-white hover:bg-indigo-700"
+                  data-testid="book"
+                  >{{ t('events.details.book') }}</a
+                >
+              } @else if (e.status === 'PUBLISHED') {
+                <p class="mt-4 text-sm text-slate-600" data-testid="not-on-sale">
+                  {{ t('events.details.notOnSale') }}
+                </p>
+              }
             </aside>
           </div>
         </article>
@@ -171,6 +184,13 @@ export class EventDetailsPage {
   protected readonly store = inject(EventDetailsStore);
   protected readonly language = inject(LanguageService);
   private readonly auth = inject(AuthStore);
+  private readonly clock = inject(ServerClock);
+
+  /** Published events can be booked until they start. */
+  protected readonly onSale = computed(() => {
+    const event = this.store.event();
+    return !!event && event.status === 'PUBLISHED' && Date.parse(event.startsAt) > this.clock.now();
+  });
 
   protected readonly canEdit = computed(() => {
     const event = this.store.event();
