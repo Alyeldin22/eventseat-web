@@ -1,5 +1,4 @@
-/** Intl locale for each UI language; Arabic uses Egyptian conventions (Arabic-Indic digits). */
-const LOCALES: Record<string, string> = { en: 'en-US', ar: 'ar-EG' };
+import { localeFor } from './locale';
 
 /**
  * Formats an integer amount in minor units (piastres, cents). Whole amounts
@@ -7,7 +6,7 @@ const LOCALES: Record<string, string> = { en: 'en-US', ar: 'ar-EG' };
  */
 export function formatMoney(amountMinor: number, currency: string, language: string): string {
   const whole = amountMinor % 100 === 0;
-  return new Intl.NumberFormat(LOCALES[language] ?? language, {
+  return new Intl.NumberFormat(localeFor(language), {
     style: 'currency',
     currency,
     minimumFractionDigits: whole ? 0 : 2,
