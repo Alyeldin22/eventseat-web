@@ -16,14 +16,11 @@ import {
   seatsByCategory,
   viewBoxFor,
 } from '../../venues/data-access/seat-map';
-import {
-  type LayoutType,
-  type Seat,
-  type Section,
-  type SectionKind,
-} from '../../venues/data-access/venue.models';
+import { type LayoutType, type Seat, type Section } from '../../venues/data-access/venue.models';
 import {
   isSelectable,
+  type PlacedSeat,
+  placeSeats,
   SEAT_KEYS,
   SeatGrid,
   type SeatKey,
@@ -31,13 +28,6 @@ import {
 } from '../data-access/seat-selection';
 
 const STAGE_SPACE = 4;
-
-interface PlacedSeat {
-  seat: Seat;
-  row: string;
-  sectionKind: SectionKind;
-  sectionIndex: number;
-}
 
 /** Fill per state; available seats show their category colour. */
 const STATE_FILL: Record<Exclude<SeatState, 'available'>, string> = {
@@ -187,18 +177,7 @@ export class SeatPicker {
   protected readonly stageSpace = STAGE_SPACE;
   protected readonly focused = signal<string | null>(null);
 
-  protected readonly seats = computed<PlacedSeat[]>(() =>
-    this.sections().flatMap((section) =>
-      section.rows.flatMap((row) =>
-        row.seats.map((seat) => ({
-          seat,
-          row: row.label,
-          sectionKind: section.kind,
-          sectionIndex: section.index,
-        })),
-      ),
-    ),
-  );
+  protected readonly seats = computed<PlacedSeat[]>(() => placeSeats(this.sections()));
   protected readonly grid = computed(() => new SeatGrid(this.sections()));
   protected readonly categories = computed(() => seatsByCategory(this.sections()));
   protected readonly bounds = computed(() => seatBounds(this.sections()));

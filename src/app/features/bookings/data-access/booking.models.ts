@@ -5,6 +5,9 @@ import { type SeatCategory, type SectionKind } from '../../venues/data-access/ve
 export const BOOKING_STATUSES = ['HELD', 'CONFIRMED', 'CANCELLED', 'EXPIRED'] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
+/** Mirrors the API's default `HOLD_MAX_SEATS`; the API has the final word. */
+export const MAX_SEATS_PER_BOOKING = 10;
+
 /** Actions the API says the caller may take next. */
 export type BookingAction = 'confirm' | 'cancel';
 

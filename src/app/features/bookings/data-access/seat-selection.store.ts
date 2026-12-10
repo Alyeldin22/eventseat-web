@@ -1,0 +1,229 @@
+import { computed, DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { filter, forkJoin, interval, type Subscription } from 'rxjs';
+import { ApiError, errorKeyOf } from '../../../core/http/api-error';
+import { ServerClock } from '../../../core/time/server-clock';
+import { type EventDetails, priceFor } from '../../events/data-access/event.models';
+import { EventsApi } from '../../events/data-access/events.api';
+import { MAX_SEATS_PER_BOOKING, type SeatAvailability } from './booking.models';
+import { BookingsApi } from './bookings.api';
+import { type PlacedSeat, placeSeats, seatStates, toggleSeat } from './seat-selection';
+
+/** How often the seat map re-reads availability; 0 disables polling. Live push arrives with WebSockets. */
+export const SEAT_POLL_INTERVAL_MS = new InjectionToken<number>('SEAT_POLL_INTERVAL_MS', {
+  providedIn: 'root',
+  factory: () => 15_000,
+});
+
+interface SelectionState {
+  status: 'idle' | 'loading' | 'ready' | 'error';
+  details: EventDetails | null;
+  availability: SeatAvailability | null;
+  selected: string[];
+  holding: boolean;
+  limitReached: boolean;
+  takenSeats: string[];
+  activeHoldId: string | null;
+  errorKey: string | null;
+}
+
+const INITIAL: SelectionState = {
+  status: 'idle',
+  details: null,
+  availability: null,
+  selected: [],
+  holding: false,
+  limitReached: false,
+  takenSeats: [],
+  activeHoldId: null,
+  errorKey: null,
+};
+
+export interface SelectedSeat extends PlacedSeat {
+  price: number;
+}
+
+/** Seat selection for one event: availability, the buyer's picks and the hold request. */
+@Injectable()
+export class SeatSelectionStore {
+  private readonly eventsApi = inject(EventsApi);
+  private readonly bookingsApi = inject(BookingsApi);
+  private readonly serverClock = inject(ServerClock);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly pollMs = inject(SEAT_POLL_INTERVAL_MS);
+  private readonly state = signal<SelectionState>(INITIAL);
+  private polling: Subscription | null = null;
+
+  readonly maxSeats = MAX_SEATS_PER_BOOKING;
+  readonly details = computed(() => this.state().details);
+  readonly isLoading = computed(() => this.state().status === 'loading');
+  readonly isReady = computed(() => this.state().status === 'ready');
+  readonly errorKey = computed(() => this.state().errorKey);
+  readonly holding = computed(() => this.state().holding);
+  readonly limitReached = computed(() => this.state().limitReached);
+  readonly takenSeats = computed(() => this.state().takenSeats);
+  readonly activeHoldId = computed(() => this.state().activeHoldId);
+  readonly selectedIds = computed(() => this.state().selected);
+
+  readonly states = computed(() => seatStates(this.state().availability, this.state().selected));
+
+  private readonly placed = computed(() => {
+    const details = this.state().details;
+    return new Map(
+      details ? placeSeats(details.venue.sections).map((p) => [p.seat.id, p] as const) : [],
+    );
+  });
+
+  /** Picked seats in the order they were picked, with their price. */
+  readonly selectedSeats = computed<SelectedSeat[]>(() => {
+    const details = this.state().details;
+    if (!details) return [];
+    return this.state().selected.flatMap((id) => {
+      const placed = this.placed().get(id);
+      return placed
+        ? [{ ...placed, price: priceFor(details.event.pricing, placed.seat.category) }]
+        : [];
+    });
+  });
+  readonly total = computed(() => this.selectedSeats().reduce((sum, s) => sum + s.price, 0));
+  readonly currency = computed(() => this.state().details?.event.pricing.currency ?? 'EGP');
+
+  /** Published and not started yet (by the server's clock). */
+  readonly isOnSale = computed(() => {
+    const event = this.state().details?.event;
+    return (
+      !!event && event.status === 'PUBLISHED' && Date.parse(event.startsAt) > this.serverClock.now()
+    );
+  });
+  readonly canHold = computed(
+    () => this.isOnSale() && this.state().selected.length > 0 && !this.state().holding,
+  );
+
+  load(eventId: string): void {
+    this.state.set({ ...INITIAL, status: 'loading' });
+    forkJoin({
+      details: this.eventsApi.details(eventId),
+      seats: this.bookingsApi.availability(eventId),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ details, seats }) => {
+          this.serverClock.sync(seats.serverTime);
+          this.state.update((s) => ({
+            ...s,
+            status: 'ready',
+            details,
+            availability: seats.value,
+          }));
+          this.startPolling(eventId);
+        },
+        error: (error: unknown) =>
+          this.state.update((s) => ({ ...s, status: 'error', errorKey: errorKeyOf(error) })),
+      });
+  }
+
+  /** Re-reads availability and drops picks that someone else took meanwhile. */
+  refresh(): void {
+    const eventId = this.state().details?.event.id;
+    if (!eventId) return;
+    this.bookingsApi
+      .availability(eventId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ value, serverTime }) => {
+          this.serverClock.sync(serverTime);
+          const taken = new Set([...value.held, ...value.sold]);
+          this.state.update((s) => ({
+            ...s,
+            availability: value,
+            selected: s.selected.filter((id) => !taken.has(id)),
+          }));
+        },
+        // A failed background refresh keeps the last known map.
+        error: () => undefined,
+      });
+  }
+
+  toggle(seatId: string): void {
+    this.state.update((s) => {
+      const result = toggleSeat(s.selected, seatId, this.maxSeats);
+      return {
+        ...s,
+        selected: result.selected,
+        limitReached: result.limitReached,
+        takenSeats: [],
+        errorKey: null,
+      };
+    });
+  }
+
+  remove(seatId: string): void {
+    this.state.update((s) => ({
+      ...s,
+      selected: s.selected.filter((id) => id !== seatId),
+      limitReached: false,
+    }));
+  }
+
+  clear(): void {
+    this.state.update((s) => ({ ...s, selected: [], limitReached: false, takenSeats: [] }));
+  }
+
+  /** Holds the picked seats, then continues to checkout. */
+  hold(): void {
+    const { details, selected } = this.state();
+    if (!details || !this.canHold()) return;
+    this.state.update((s) => ({
+      ...s,
+      holding: true,
+      errorKey: null,
+      takenSeats: [],
+      activeHoldId: null,
+    }));
+    this.bookingsApi
+      .hold({ eventId: details.event.id, seatIds: selected })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ value, serverTime }) => {
+          this.serverClock.sync(serverTime);
+          this.state.update((s) => ({ ...s, holding: false }));
+          void this.router.navigate(['/bookings', value.id]);
+        },
+        error: (error: unknown) => this.onHoldError(error),
+      });
+  }
+
+  private onHoldError(error: unknown): void {
+    const details = error instanceof ApiError ? (error.details as Record<string, unknown>) : {};
+    if (error instanceof ApiError && error.code === 'SEATS_UNAVAILABLE') {
+      const taken = Array.isArray(details?.['seatIds']) ? (details['seatIds'] as string[]) : [];
+      this.state.update((s) => ({
+        ...s,
+        holding: false,
+        takenSeats: taken,
+        selected: s.selected.filter((id) => !taken.includes(id)),
+      }));
+      this.refresh();
+      return;
+    }
+    if (error instanceof ApiError && error.code === 'HOLD_ALREADY_ACTIVE') {
+      const bookingId = typeof details?.['bookingId'] === 'string' ? details['bookingId'] : null;
+      this.state.update((s) => ({ ...s, holding: false, activeHoldId: bookingId }));
+      return;
+    }
+    this.state.update((s) => ({ ...s, holding: false, errorKey: errorKeyOf(error) }));
+  }
+
+  private startPolling(eventId: string): void {
+    this.polling?.unsubscribe();
+    if (this.pollMs <= 0) return;
+    this.polling = interval(this.pollMs)
+      .pipe(
+        filter(() => !this.state().holding && this.state().details?.event.id === eventId),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.refresh());
+  }
+}

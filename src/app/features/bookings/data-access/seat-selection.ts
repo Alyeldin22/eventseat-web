@@ -1,5 +1,27 @@
-import { type Seat, type Section } from '../../venues/data-access/venue.models';
+import { type Seat, type Section, type SectionKind } from '../../venues/data-access/venue.models';
 import { type SeatAvailability } from './booking.models';
+
+/** A seat with the row and section it belongs to, for labels and summaries. */
+export interface PlacedSeat {
+  seat: Seat;
+  row: string;
+  sectionKind: SectionKind;
+  sectionIndex: number;
+}
+
+/** Every seat of a map in drawing order, with its row and section. */
+export function placeSeats(sections: readonly Section[]): PlacedSeat[] {
+  return sections.flatMap((section) =>
+    section.rows.flatMap((row) =>
+      row.seats.map((seat) => ({
+        seat,
+        row: row.label,
+        sectionKind: section.kind,
+        sectionIndex: section.index,
+      })),
+    ),
+  );
+}
 
 /** What a seat looks like to the current buyer. */
 export type SeatState = 'available' | 'selected' | 'mine' | 'held' | 'sold';
