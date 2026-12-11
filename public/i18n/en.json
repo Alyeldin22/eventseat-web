@@ -91,7 +91,8 @@
     "HOLD_LIMIT_EXCEEDED": "You selected more seats than one booking allows.",
     "HOLD_ALREADY_ACTIVE": "You already have seats held for this event.",
     "BOOKING_EXPIRED": "Your seat hold has expired. Please choose your seats again.",
-    "BOOKING_NOT_CANCELLABLE": "This booking can no longer be cancelled."
+    "BOOKING_NOT_CANCELLABLE": "This booking can no longer be cancelled.",
+    "WAITLIST_ALREADY_JOINED": "You are already on the waitlist for this event."
   },
   "roles": {
     "ADMIN": "Admin",
@@ -207,7 +208,34 @@
       "saving": "Saving…",
       "back": "Back to dashboard",
       "venueLocked": "The venue can only change while the event is a draft.",
-      "conflict": "Clashes with \"{{title}}\" at the same venue."
+      "conflict": "Clashes with \"{{title}}\" at the same venue.",
+      "strategy": {
+        "title": "Dynamic pricing",
+        "hint": "Choose how ticket prices move. The prices above are the base prices.",
+        "type": "Pricing rule",
+        "types": {
+          "FIXED": "Fixed prices",
+          "DEMAND": "Demand-based",
+          "EARLY_BIRD": "Early bird",
+          "LAST_MINUTE": "Last minute"
+        },
+        "descriptions": {
+          "FIXED": "Tickets always cost the base price.",
+          "DEMAND": "Prices go up in steps as more seats are taken.",
+          "EARLY_BIRD": "A discount for buying well ahead of the event.",
+          "LAST_MINUTE": "A discount close to the start while seats are still empty."
+        },
+        "daysBefore": "Discount ends this many days before the event",
+        "hoursBefore": "Discount starts this many hours before the event",
+        "discount": "Discount (%)",
+        "maxOccupancy": "Stop the discount once this % of seats is taken",
+        "steps": "Price steps",
+        "stepOccupancy": "From % of seats taken",
+        "stepIncrease": "Price change (%)",
+        "addStep": "Add a step",
+        "removeStep": "Remove step {{index}}",
+        "stepsOrder": "Each step must start at a higher share of seats than the one before."
+      }
     },
     "venueForm": {
       "title": "Create a venue",
@@ -394,7 +422,8 @@
       "myBookings": "Go to my bookings",
       "paymentNote": "Payment is simulated in this demo: confirming completes the booking.",
       "event": "Event",
-      "reference": "Booking reference"
+      "reference": "Booking reference",
+      "basePrice": "Base price"
     },
     "status": {
       "HELD": "Held",
@@ -411,6 +440,65 @@
       "view": "View booking",
       "filter": "Filter by status",
       "all": "All"
+    },
+    "bestSeats": {
+      "title": "Find the best seats together",
+      "hint": "Tell us how many people are coming and we will suggest the best blocks of seats side by side.",
+      "quantity": "Number of people",
+      "decrease": "One person fewer",
+      "increase": "One person more",
+      "category": "Seat type",
+      "anyCategory": "Any seat type",
+      "find": "Find seats",
+      "finding": "Finding seats…",
+      "results": "{{count}} suggestions",
+      "none": "No {{count}} seats are free side by side. Try fewer people or another seat type, or join the waitlist.",
+      "option": "Option {{index}}",
+      "seatsInRow": "{{section}} · Row {{row}} · Seats {{from}}–{{to}}",
+      "select": "Select these seats",
+      "selected": "Selected on the map",
+      "score": "Match {{percent}}",
+      "why": {
+        "central": "Centre of the row",
+        "front": "Close to the front",
+        "price": "Good value",
+        "orphans": "Leaves a single seat empty"
+      }
     }
+  },
+  "pricing": {
+    "wasPrice": "Base price",
+    "adjustment": {
+      "DEMAND": "High demand {{percent}}",
+      "EARLY_BIRD": "Early bird {{percent}}",
+      "LAST_MINUTE": "Last minute {{percent}}"
+    },
+    "strategy": {
+      "DEMAND": "Prices rise as seats sell: from {{from}}% of seats taken, up to +{{max}}%.",
+      "EARLY_BIRD": "Early-bird offer: {{discount}}% off until {{days}} days before the event.",
+      "LAST_MINUTE": "Last-minute offer: {{discount}}% off in the final {{hours}} hours while under {{occupancy}}% of seats are taken."
+    },
+    "occupancy": "{{percent}} of seats taken",
+    "breakdown": "Price breakdown",
+    "base": "Base price",
+    "savings": "You save",
+    "surcharge": "Demand surcharge"
+  },
+  "waitlist": {
+    "title": "Waitlist",
+    "pitch": "Sold out, or not enough seats together? Join the waitlist and we will offer you seats as soon as they are released.",
+    "quantity": "Seats needed",
+    "accessible": "I need accessible seating",
+    "accessibleHint": "Guests who need accessible seating are served first.",
+    "join": "Join the waitlist",
+    "joining": "Joining…",
+    "signIn": "Sign in to join the waitlist",
+    "loading": "Checking the waitlist…",
+    "waiting": "You are number {{position}} in line for {{count}} seats.",
+    "offered": "Seats were released for you! Book before {{time}}.",
+    "chooseSeats": "Choose seats now",
+    "leave": "Leave the waitlist",
+    "leaving": "Leaving…",
+    "left": "You left the waitlist."
   }
 }
