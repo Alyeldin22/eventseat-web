@@ -4,6 +4,8 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { authResponse } from '../../../../testing/auth-fixtures';
 import { eventDetails } from '../../../../testing/event-fixtures';
+import { priceQuote } from '../../../../testing/pricing-fixtures';
+import { type PriceQuote } from '../../pricing/data-access/pricing.models';
 import { getTranslocoTestingModule } from '../../../../testing/transloco-testing';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { API_BASE_URL } from '../../../core/config/api.config';
@@ -17,7 +19,11 @@ describe('EventDetailsPage', () => {
   let backend: HttpTestingController;
   let el: HTMLElement;
 
-  function render(details = eventDetails(), role?: 'ORGANIZER' | 'ATTENDEE'): void {
+  function render(
+    details = eventDetails(),
+    role?: 'ORGANIZER' | 'ATTENDEE',
+    quote: PriceQuote | null = null,
+  ): void {
     if (role) {
       // Sign in through the store the same way the app does after login.
       TestBed.inject(AuthStore).login({ email: 'a@b.c', password: 'x' }).subscribe();
@@ -30,6 +36,9 @@ describe('EventDetailsPage', () => {
     fixture.componentRef.setInput('id', 'e1');
     fixture.detectChanges();
     backend.expectOne(`${BASE}/events/e1`).flush({ success: true, data: details });
+    const pricing = backend.expectOne(`${BASE}/events/e1/pricing`);
+    if (quote) pricing.flush({ success: true, data: quote });
+    else pricing.flush({ success: false }, { status: 503, statusText: 'Unavailable' });
     fixture.detectChanges();
   }
 
@@ -68,6 +77,31 @@ describe('EventDetailsPage', () => {
     expect(el.querySelector('[data-testid=edit-event]')).toBeNull();
   });
 
+  it('shows live prices with the base price, the adjustment and the pricing rule', () => {
+    const details = eventDetails();
+    details.event.pricing.strategy = {
+      type: 'DEMAND',
+      steps: [{ occupancy: 0.5, adjustmentBps: 1_000 }],
+    };
+    render(details, undefined, priceQuote());
+
+    const vip = el.querySelectorAll('[data-testid=price-table] tbody tr')[1]!;
+    expect(vip.querySelector('[data-testid=base-price]')?.textContent).toContain('1,500');
+    expect(vip.textContent).toContain('1,650');
+    expect(vip.querySelector('[data-testid=price-adjustments]')?.textContent).toContain(
+      'High demand +10%',
+    );
+    expect(el.querySelector('[data-testid=pricing-note]')?.textContent).toContain(
+      'from 50% of seats taken, up to +10%',
+    );
+  });
+
+  it('falls back to base prices without a pricing note for fixed prices', () => {
+    render();
+    expect(el.querySelector('[data-testid=base-price]')).toBeNull();
+    expect(el.querySelector('[data-testid=pricing-note]')).toBeNull();
+  });
+
   it('flags cancelled events', () => {
     render(eventDetails({ status: 'CANCELLED' }));
     expect(el.querySelector('[data-testid=cancelled]')).not.toBeNull();
@@ -101,6 +135,8 @@ describe('EventDetailsPage', () => {
         { success: false, error: { code: 'NOT_FOUND', message: 'x' } },
         { status: 404, statusText: 'Not Found' },
       );
+    // The price list was asked for in parallel; it does not matter any more.
+    backend.match(`${BASE}/events/nope/pricing`);
     fixture.detectChanges();
 
     expect(el.querySelector('[role=alert]')?.textContent).toContain('could not find');

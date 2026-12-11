@@ -6,13 +6,15 @@ import { AuthStore } from '../../../core/auth/auth.store';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { ServerClock } from '../../../core/time/server-clock';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { PriceAdjustments } from '../../pricing/components/price-adjustments';
+import { strategyPhrase } from '../../pricing/data-access/price-breakdown';
 import { SeatMapPreview } from '../../venues/components/seat-map-preview';
 import { categoryAccent } from '../components/category-accent';
 import { EventDetailsStore } from '../data-access/event-details.store';
 
 @Component({
   selector: 'es-event-details-page',
-  imports: [TranslocoDirective, RouterLink, DatePipe, MoneyPipe, SeatMapPreview],
+  imports: [TranslocoDirective, RouterLink, DatePipe, MoneyPipe, SeatMapPreview, PriceAdjustments],
   providers: [EventDetailsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -138,8 +140,17 @@ import { EventDetailsStore } from '../data-access/event-details.store';
                         {{ t('venues.seatCategories.' + row.category) }}
                       </th>
                       <td class="py-2 text-end text-slate-600">{{ row.seats }}</td>
-                      <td class="py-2 text-end font-semibold">
-                        {{ row.price | money: e.pricing.currency : language.current() }}
+                      <td class="py-2 text-end">
+                        @if (row.price !== row.basePrice) {
+                          <s class="me-1 text-xs text-slate-400" data-testid="base-price">
+                            <span class="sr-only">{{ t('pricing.wasPrice') }}</span>
+                            {{ row.basePrice | money: e.pricing.currency : language.current() }}
+                          </s>
+                        }
+                        <span class="font-semibold">{{
+                          row.price | money: e.pricing.currency : language.current()
+                        }}</span>
+                        <es-price-adjustments [adjustments]="row.adjustments" />
                       </td>
                     </tr>
                   }
@@ -148,6 +159,14 @@ import { EventDetailsStore } from '../data-access/event-details.store';
               <p class="mt-2 text-sm text-slate-500">
                 {{ t('events.details.seats', { count: d.venue.capacity }) }}
               </p>
+              @if (strategyNote(); as note) {
+                <p
+                  class="mt-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm text-indigo-900"
+                  data-testid="pricing-note"
+                >
+                  {{ t(note.key, note.params) }}
+                </p>
+              }
               @if (onSale()) {
                 <a
                   [routerLink]="['/events', e.id, 'book']"
@@ -190,6 +209,12 @@ export class EventDetailsPage {
   protected readonly onSale = computed(() => {
     const event = this.store.event();
     return !!event && event.status === 'PUBLISHED' && Date.parse(event.startsAt) > this.clock.now();
+  });
+
+  /** One sentence about dynamic pricing; nothing for fixed prices. */
+  protected readonly strategyNote = computed(() => {
+    const event = this.store.event();
+    return event ? strategyPhrase(event.pricing.strategy) : null;
   });
 
   protected readonly canEdit = computed(() => {
