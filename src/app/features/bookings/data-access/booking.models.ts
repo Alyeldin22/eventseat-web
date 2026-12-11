@@ -20,7 +20,9 @@ export interface BookedSeat {
   row: string;
   number: number;
   category: SeatCategory;
-  /** Minor units. */
+  /** The organizer's tier price when the seat was held, minor units. */
+  basePrice: number;
+  /** What the buyer pays after dynamic pricing, minor units. */
   price: number;
 }
 
@@ -61,6 +63,40 @@ export interface SeatAvailability {
 export interface HoldSeatsRequest {
   eventId: string;
   seatIds: string[];
+}
+
+/** `GET /events/:id/best-seats` query. */
+export interface BestSeatsQuery {
+  quantity: number;
+  categories?: SeatCategory[];
+  maxPrice?: number;
+  limit?: number;
+}
+
+export interface SeatScore {
+  /** 0..1, 1 = middle of the row. */
+  centrality: number;
+  /** 0..1, 1 = best row. */
+  front: number;
+  /** 0..1, 1 = cheapest on sale. */
+  price: number;
+  /** Single seats the block would leave stranded. */
+  orphans: number;
+}
+
+export interface SeatSuggestion {
+  seats: BookedSeat[];
+  total: number;
+  score: number;
+  breakdown: SeatScore;
+}
+
+export interface BestSeatsResult {
+  eventId: string;
+  quantity: number;
+  currency: Currency;
+  suggestions: SeatSuggestion[];
+  quotedAt: string;
 }
 
 /** A response together with the server's clock at the time it answered. */

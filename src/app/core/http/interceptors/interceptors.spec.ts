@@ -83,7 +83,9 @@ describe('HTTP interceptors', () => {
       let received: ApiError | undefined;
       http.get(`${BASE}/x`).subscribe({ error: (error: ApiError) => (received = error) });
 
-      backend.expectOne(`${BASE}/x`).flush('Bad gateway', { status: 502, statusText: 'Bad Gateway' });
+      backend
+        .expectOne(`${BASE}/x`)
+        .flush('Bad gateway', { status: 502, statusText: 'Bad Gateway' });
 
       expect(received?.code).toBe('UNKNOWN_ERROR');
       expect(received?.status).toBe(502);

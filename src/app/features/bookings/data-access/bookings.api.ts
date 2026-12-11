@@ -3,6 +3,8 @@ import { map, type Observable } from 'rxjs';
 import { ApiClient, type WithMeta } from '../../../core/http/api-client';
 import { type Paged } from '../../../core/http/api.types';
 import {
+  type BestSeatsQuery,
+  type BestSeatsResult,
   type Booking,
   type BookingStatus,
   type HoldSeatsRequest,
@@ -25,6 +27,18 @@ export class BookingsApi {
     return this.api
       .getWithMeta<SeatAvailability>(`/events/${encodeURIComponent(eventId)}/seats`)
       .pipe(map(timed));
+  }
+
+  /** Suggested blocks of adjacent seats for a group, best first. Advice only: nothing is held. */
+  bestSeats(eventId: string, query: BestSeatsQuery): Observable<BestSeatsResult> {
+    const params: Record<string, string | number> = { quantity: query.quantity };
+    if (query.categories?.length) params['category'] = query.categories.join(',');
+    if (query.maxPrice !== undefined) params['maxPrice'] = query.maxPrice;
+    if (query.limit) params['limit'] = query.limit;
+    return this.api.get<BestSeatsResult>(
+      `/events/${encodeURIComponent(eventId)}/best-seats`,
+      params,
+    );
   }
 
   hold(request: HoldSeatsRequest): Observable<Timed<Booking>> {

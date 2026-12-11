@@ -97,6 +97,13 @@ export class ApiClient {
     return this.http.delete<unknown>(this.url(path), options).pipe(map(() => undefined));
   }
 
+  /** For `DELETE` endpoints that answer with the resource in its final state. */
+  deleteReturning<T>(path: string, options: RequestOptions = {}): Observable<T> {
+    return this.http
+      .delete<ApiSuccess<T>>(this.url(path), options)
+      .pipe(map((response) => response.data));
+  }
+
   url(path: string): string {
     return `${this.baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
   }

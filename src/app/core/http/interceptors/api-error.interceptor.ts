@@ -6,6 +6,8 @@ import { ApiError } from '../api-error';
 export const apiErrorInterceptor: HttpInterceptorFn = (req, next) =>
   next(req).pipe(
     catchError((error: unknown) =>
-      throwError(() => (error instanceof HttpErrorResponse ? ApiError.fromHttpError(error) : error)),
+      throwError(() =>
+        error instanceof HttpErrorResponse ? ApiError.fromHttpError(error) : error,
+      ),
     ),
   );

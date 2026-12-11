@@ -23,6 +23,7 @@ export function booking(overrides: Partial<Booking> = {}): Booking {
         row: 'A',
         number: 2,
         category: 'VIP',
+        basePrice: 150_000,
         price: 150_000,
       },
       {
@@ -34,6 +35,7 @@ export function booking(overrides: Partial<Booking> = {}): Booking {
         row: 'B',
         number: 2,
         category: 'STANDARD',
+        basePrice: 50_000,
         price: 50_000,
       },
     ],

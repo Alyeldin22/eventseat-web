@@ -1,3 +1,4 @@
+import { type PricingStrategyConfig } from '../../pricing/data-access/pricing.models';
 import {
   type LayoutType,
   type SeatCategory,
@@ -25,11 +26,20 @@ export type Currency = (typeof CURRENCIES)[number];
 export const EVENT_SORTS = ['date', '-date', 'price', '-price', 'newest'] as const;
 export type EventSort = (typeof EVENT_SORTS)[number];
 
-/** Prices are integers in minor units (piastres, cents). */
+/**
+ * Prices are integers in minor units (piastres, cents). The tiers are base
+ * prices; `strategy` says how they move with demand and time.
+ */
 export interface EventPricing {
   currency: Currency;
   tiers: Partial<Record<SeatCategory, number>> & { STANDARD: number };
+  strategy: PricingStrategyConfig;
 }
+
+/** What the organizer sends; the API uses fixed pricing when `strategy` is left out. */
+export type EventPricingInput = Omit<EventPricing, 'strategy'> & {
+  strategy?: PricingStrategyConfig;
+};
 
 export interface EventVenueSnapshot {
   id: string;
@@ -86,7 +96,7 @@ export interface EventWriteRequest {
   venueId: string;
   startsAt: string;
   endsAt: string;
-  pricing: EventPricing;
+  pricing: EventPricingInput;
   imageUrl: string | null;
   tags: string[];
 }
@@ -97,7 +107,7 @@ export interface CreateEventRequest extends EventWriteRequest {
 
 export type UpdateEventRequest = Partial<EventWriteRequest>;
 
-/** Price of a seat category, falling back to STANDARD like the API does. */
-export function priceFor(pricing: EventPricing, category: SeatCategory): number {
+/** Base price of a seat category, falling back to STANDARD like the API does. */
+export function priceFor(pricing: Pick<EventPricing, 'tiers'>, category: SeatCategory): number {
   return pricing.tiers[category] ?? pricing.tiers.STANDARD;
 }

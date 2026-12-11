@@ -22,7 +22,11 @@ export function eventSummary(overrides: Partial<EventSummary> = {}): EventSummar
     },
     startsAt: '2026-12-20T18:00:00.000Z',
     endsAt: '2026-12-20T21:00:00.000Z',
-    pricing: { currency: 'EGP', tiers: { STANDARD: 50_000, VIP: 150_000 } },
+    pricing: {
+      currency: 'EGP',
+      tiers: { STANDARD: 50_000, VIP: 150_000 },
+      strategy: { type: 'FIXED' },
+    },
     priceFrom: 50_000,
     imageUrl: null,
     tags: ['jazz'],
