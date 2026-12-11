@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { eventDetails } from '../../../../testing/event-fixtures';
+import { bestSeatsResult, priceQuote } from '../../../../testing/pricing-fixtures';
+import { type PriceQuote } from '../../pricing/data-access/pricing.models';
 import { getTranslocoTestingModule } from '../../../../testing/transloco-testing';
 import { API_BASE_URL } from '../../../core/config/api.config';
 import { apiErrorInterceptor } from '../../../core/http/interceptors/api-error.interceptor';
@@ -30,13 +32,25 @@ describe('SeatSelectionPage', () => {
     meta: { serverTime: SERVER_TIME },
   });
 
-  function render(details = eventDetails(), sold = ['ORC-A-1']): void {
+  /** Answers the live price list, or fails it so base prices are used. */
+  const flushQuote = (quote: PriceQuote | null) => {
+    const req = backend.expectOne(`${BASE}/events/e1/pricing`);
+    if (quote) req.flush({ success: true, data: quote });
+    else req.flush({ success: false }, { status: 503, statusText: 'Unavailable' });
+  };
+
+  function render(
+    details = eventDetails(),
+    sold = ['ORC-A-1'],
+    quote: PriceQuote | null = null,
+  ): void {
     fixture = TestBed.createComponent(SeatSelectionPage);
     el = fixture.nativeElement as HTMLElement;
     fixture.componentRef.setInput('id', 'e1');
     fixture.detectChanges();
     backend.expectOne(`${BASE}/events/e1`).flush({ success: true, data: details });
     backend.expectOne(`${BASE}/events/e1/seats`).flush(seats([], sold));
+    flushQuote(quote);
     fixture.detectChanges();
   }
 
@@ -97,6 +111,7 @@ describe('SeatSelectionPage', () => {
       { status: 409, statusText: 'Conflict' },
     );
     backend.expectOne(`${BASE}/events/e1/seats`).flush(seats(['ORC-B-2'], ['ORC-A-1']));
+    flushQuote(null);
     fixture.detectChanges();
 
     expect(text('[data-testid=taken]')).toContain('ORC-B-2');
@@ -119,6 +134,55 @@ describe('SeatSelectionPage', () => {
     fixture.detectChanges();
 
     expect(q('[data-testid=continue-hold]')?.getAttribute('href')).toBe('/bookings/b9');
+  });
+
+  it('charges live prices and explains the difference from the base price', () => {
+    render(eventDetails(), ['ORC-A-1'], priceQuote());
+    clickSeat('ORC-A-2');
+    clickSeat('ORC-B-2');
+
+    // Fixture prices: STANDARD 500 + VIP 1,500 base; demand pricing adds 10 %.
+    expect(text('[data-testid=total]')).toContain('2,200');
+    expect(text('[data-testid=breakdown]')).toContain('Base price');
+    expect(text('[data-testid=breakdown]')).toContain('2,000');
+    expect(text('[data-testid=breakdown]')).toContain('Demand surcharge');
+    expect(text('[data-testid=breakdown]')).toContain('High demand +10%');
+  });
+
+  it('finds the best seats for a group and puts them on the map', () => {
+    render(eventDetails(), []);
+    q('[data-testid=quantity-up]')!.click(); // 3
+    q('[data-testid=quantity-down]')!.click(); // back to 2
+    fixture.detectChanges();
+    q('[data-testid=find]')!.click();
+    fixture.detectChanges();
+
+    const req = backend.expectOne((r) => r.url === `${BASE}/events/e1/best-seats`);
+    expect(req.request.params.get('quantity')).toBe('2');
+    expect(req.request.params.get('limit')).toBe('3');
+    req.flush({ success: true, data: bestSeatsResult() });
+    fixture.detectChanges();
+
+    expect(el.querySelectorAll('[data-testid=suggestions] > li').length).toBe(2);
+    expect(text('[data-testid=suggestions]')).toContain('Orchestra · Row A · Seats 1–2');
+    expect(text('[data-testid=suggestions]')).toContain('Centre of the row');
+
+    q('[data-testid=apply-1]')!.click();
+    fixture.detectChanges();
+    expect(q('[data-testid=apply-1]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(q('[data-seat-id="ORC-B-1"]')?.getAttribute('data-state')).toBe('selected');
+    expect(q('[data-seat-id="ORC-B-2"]')?.getAttribute('data-state')).toBe('selected');
+    expect(el.querySelectorAll('[data-testid=selected-seats] li').length).toBe(2);
+  });
+
+  it('says so when no group of seats fits', () => {
+    render();
+    q('[data-testid=find]')!.click();
+    backend
+      .expectOne((r) => r.url === `${BASE}/events/e1/best-seats`)
+      .flush({ success: true, data: bestSeatsResult({ suggestions: [] }) });
+    fixture.detectChanges();
+    expect(text('[data-testid=no-suggestions]')).toContain('No 2 seats are free side by side');
   });
 
   it('does not offer holds for events that are not on sale', () => {

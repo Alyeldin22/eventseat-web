@@ -4,12 +4,22 @@ import { RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
+import { PriceAdjustments } from '../../pricing/components/price-adjustments';
+import { BestSeatsFinder } from '../components/best-seats-finder';
 import { SeatPicker } from '../components/seat-picker';
 import { SeatSelectionStore } from '../data-access/seat-selection.store';
 
 @Component({
   selector: 'es-seat-selection-page',
-  imports: [TranslocoDirective, RouterLink, DatePipe, MoneyPipe, SeatPicker],
+  imports: [
+    TranslocoDirective,
+    RouterLink,
+    DatePipe,
+    MoneyPipe,
+    SeatPicker,
+    BestSeatsFinder,
+    PriceAdjustments,
+  ],
   providers: [SeatSelectionStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -54,6 +64,13 @@ import { SeatSelectionStore } from '../data-access/seat-selection.store';
             {{ t('bookings.picker.notOnSale') }}
           </p>
         }
+
+        <es-best-seats-finder
+          [eventId]="d.event.id"
+          [categories]="store.categories()"
+          [disabled]="!store.isOnSale()"
+          (apply)="store.selectSeats($event)"
+        />
 
         <div class="grid gap-6 lg:grid-cols-[2fr_1fr]">
           <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -118,6 +135,12 @@ import { SeatSelectionStore } from '../data-access/seat-selection.store';
                     }}</span>
                   </span>
                   <span class="flex items-center gap-2">
+                    @if (s.price !== s.basePrice) {
+                      <s class="text-xs text-slate-400">
+                        <span class="sr-only">{{ t('pricing.wasPrice') }}</span>
+                        {{ s.basePrice | money: store.currency() : language.current() }}
+                      </s>
+                    }
                     <span class="font-semibold">{{
                       s.price | money: store.currency() : language.current()
                     }}</span>
@@ -133,6 +156,28 @@ import { SeatSelectionStore } from '../data-access/seat-selection.store';
                 </li>
               }
             </ul>
+
+            @if (store.selectedSeats().length && store.total() !== store.baseTotal()) {
+              @let difference = store.total() - store.baseTotal();
+              <dl class="space-y-1 border-t border-slate-200 pt-3 text-sm" data-testid="breakdown">
+                <div class="flex justify-between">
+                  <dt class="text-slate-600">{{ t('pricing.base') }}</dt>
+                  <dd>{{ store.baseTotal() | money: store.currency() : language.current() }}</dd>
+                </div>
+                <div class="flex justify-between">
+                  <dt class="text-slate-600">
+                    {{ difference < 0 ? t('pricing.savings') : t('pricing.surcharge') }}
+                  </dt>
+                  <dd [class]="difference < 0 ? 'text-emerald-700' : 'text-amber-700'">
+                    {{
+                      (difference < 0 ? -difference : difference)
+                        | money: store.currency() : language.current()
+                    }}
+                  </dd>
+                </div>
+                <es-price-adjustments [adjustments]="store.selectedSeats()[0]!.adjustments" />
+              </dl>
+            }
 
             <div class="flex items-center justify-between border-t border-slate-200 pt-3">
               <span class="font-medium">{{ t('bookings.picker.total') }}</span>

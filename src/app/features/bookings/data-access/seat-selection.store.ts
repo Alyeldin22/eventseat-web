@@ -1,11 +1,15 @@
 import { computed, DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { filter, forkJoin, interval, type Subscription } from 'rxjs';
+import { catchError, filter, forkJoin, interval, of, type Subscription } from 'rxjs';
 import { ApiError, errorKeyOf } from '../../../core/http/api-error';
 import { ServerClock } from '../../../core/time/server-clock';
-import { type EventDetails, priceFor } from '../../events/data-access/event.models';
+import { type EventDetails } from '../../events/data-access/event.models';
 import { EventsApi } from '../../events/data-access/events.api';
+import { type CurrentPrice, currentPrice } from '../../pricing/data-access/price-breakdown';
+import { PricingApi } from '../../pricing/data-access/pricing.api';
+import { type PriceQuote } from '../../pricing/data-access/pricing.models';
+import { seatsByCategory } from '../../venues/data-access/seat-map';
 import { MAX_SEATS_PER_BOOKING, type SeatAvailability } from './booking.models';
 import { BookingsApi } from './bookings.api';
 import { type PlacedSeat, placeSeats, seatStates, toggleSeat } from './seat-selection';
@@ -20,6 +24,8 @@ interface SelectionState {
   status: 'idle' | 'loading' | 'ready' | 'error';
   details: EventDetails | null;
   availability: SeatAvailability | null;
+  /** Live prices; null falls back to the base prices. */
+  quote: PriceQuote | null;
   selected: string[];
   holding: boolean;
   limitReached: boolean;
@@ -32,6 +38,7 @@ const INITIAL: SelectionState = {
   status: 'idle',
   details: null,
   availability: null,
+  quote: null,
   selected: [],
   holding: false,
   limitReached: false,
@@ -40,15 +47,14 @@ const INITIAL: SelectionState = {
   errorKey: null,
 };
 
-export interface SelectedSeat extends PlacedSeat {
-  price: number;
-}
+export interface SelectedSeat extends PlacedSeat, CurrentPrice {}
 
 /** Seat selection for one event: availability, the buyer's picks and the hold request. */
 @Injectable()
 export class SeatSelectionStore {
   private readonly eventsApi = inject(EventsApi);
   private readonly bookingsApi = inject(BookingsApi);
+  private readonly pricingApi = inject(PricingApi);
   private readonly serverClock = inject(ServerClock);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -76,18 +82,25 @@ export class SeatSelectionStore {
     );
   });
 
-  /** Picked seats in the order they were picked, with their price. */
+  /** Picked seats in the order they were picked, with their current price. */
   readonly selectedSeats = computed<SelectedSeat[]>(() => {
-    const details = this.state().details;
+    const { details, quote } = this.state();
     if (!details) return [];
+    const tiers = details.event.pricing.tiers;
     return this.state().selected.flatMap((id) => {
       const placed = this.placed().get(id);
-      return placed
-        ? [{ ...placed, price: priceFor(details.event.pricing, placed.seat.category) }]
-        : [];
+      return placed ? [{ ...placed, ...currentPrice(quote, tiers, placed.seat.category) }] : [];
     });
   });
   readonly total = computed(() => this.selectedSeats().reduce((sum, s) => sum + s.price, 0));
+  readonly baseTotal = computed(() =>
+    this.selectedSeats().reduce((sum, s) => sum + s.basePrice, 0),
+  );
+  /** Seat types that exist in this venue, for the best-seats filter. */
+  readonly categories = computed(() => {
+    const details = this.state().details;
+    return details ? seatsByCategory(details.venue.sections).map((c) => c.category) : [];
+  });
   readonly currency = computed(() => this.state().details?.event.pricing.currency ?? 'EGP');
 
   /** Published and not started yet (by the server's clock). */
@@ -106,16 +119,18 @@ export class SeatSelectionStore {
     forkJoin({
       details: this.eventsApi.details(eventId),
       seats: this.bookingsApi.availability(eventId),
+      quote: this.pricingApi.quote(eventId).pipe(catchError(() => of(null))),
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ details, seats }) => {
+        next: ({ details, seats, quote }) => {
           this.serverClock.sync(seats.serverTime);
           this.state.update((s) => ({
             ...s,
             status: 'ready',
             details,
             availability: seats.value,
+            quote,
           }));
           this.startPolling(eventId);
         },
@@ -144,6 +159,14 @@ export class SeatSelectionStore {
         // A failed background refresh keeps the last known map.
         error: () => undefined,
       });
+    // Demand pricing moves as seats sell, so prices are refreshed with the map.
+    this.pricingApi
+      .quote(eventId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (quote) => this.state.update((s) => ({ ...s, quote })),
+        error: () => undefined,
+      });
   }
 
   toggle(seatId: string): void {
@@ -157,6 +180,22 @@ export class SeatSelectionStore {
         errorKey: null,
       };
     });
+  }
+
+  /** Replaces the selection, e.g. with a best-seats suggestion. Taken seats are skipped. */
+  selectSeats(seatIds: readonly string[]): void {
+    const states = this.states();
+    const free = seatIds.filter((id) => {
+      const state = states.get(id);
+      return this.placed().has(id) && (state === undefined || state === 'selected');
+    });
+    this.state.update((s) => ({
+      ...s,
+      selected: free.slice(0, this.maxSeats),
+      limitReached: free.length > this.maxSeats,
+      takenSeats: seatIds.filter((id) => !free.includes(id)),
+      errorKey: null,
+    }));
   }
 
   remove(seatId: string): void {
