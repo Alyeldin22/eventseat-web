@@ -7,6 +7,11 @@ import {
   type EventSummary,
   type EventWriteRequest,
 } from '../../events/data-access/event.models';
+import {
+  type StrategyFormValue,
+  toStrategyConfig,
+  toStrategyFormValue,
+} from './pricing-strategy-form';
 
 /** Raw value of the organizer event form (prices in major units, dates as datetime-local). */
 export interface EventFormValue {
@@ -21,6 +26,7 @@ export interface EventFormValue {
   premiumPrice: number | null;
   vipPrice: number | null;
   accessiblePrice: number | null;
+  strategy: StrategyFormValue;
   tags: string;
   imageUrl: string;
   publish: boolean;
@@ -72,7 +78,7 @@ export function toEventRequest(value: EventFormValue): EventWriteRequest {
     venueId: value.venueId,
     startsAt: fromLocalInput(value.startsAt),
     endsAt: fromLocalInput(value.endsAt),
-    pricing: { currency: value.currency, tiers },
+    pricing: { currency: value.currency, tiers, strategy: toStrategyConfig(value.strategy) },
     imageUrl: value.imageUrl.trim() || null,
     tags: parseTags(value.tags),
   };
@@ -97,6 +103,7 @@ export function toFormValue(event: EventSummary): EventFormValue {
     premiumPrice: major(tiers.PREMIUM),
     vipPrice: major(tiers.VIP),
     accessiblePrice: major(tiers.ACCESSIBLE),
+    strategy: toStrategyFormValue(event.pricing.strategy),
     tags: event.tags.join(', '),
     imageUrl: event.imageUrl ?? '',
     publish: event.status === 'PUBLISHED',

@@ -10,6 +10,7 @@ import {
   toFormValue,
   toLocalInput,
 } from './event-form';
+import { toStrategyFormValue } from './pricing-strategy-form';
 
 const formValue: EventFormValue = {
   title: '  Jazz Night ',
@@ -23,6 +24,7 @@ const formValue: EventFormValue = {
   premiumPrice: null,
   vipPrice: 1500,
   accessiblePrice: 0,
+  strategy: { ...toStrategyFormValue({ type: 'FIXED' }), type: 'EARLY_BIRD', daysBefore: 10 },
   tags: 'Jazz, live, ,jazz',
   imageUrl: ' ',
   publish: true,
@@ -48,7 +50,11 @@ describe('event form mapping', () => {
       venueId: 'v1',
       startsAt: fromLocalInput('2026-12-20T20:00'),
       endsAt: fromLocalInput('2026-12-20T23:00'),
-      pricing: { currency: 'EGP', tiers: { STANDARD: 49_999, VIP: 150_000, ACCESSIBLE: 0 } },
+      pricing: {
+        currency: 'EGP',
+        tiers: { STANDARD: 49_999, VIP: 150_000, ACCESSIBLE: 0 },
+        strategy: { type: 'EARLY_BIRD', daysBefore: 10, discountBps: 2_000 },
+      },
       imageUrl: null,
       tags: ['jazz', 'live'],
       publish: true,

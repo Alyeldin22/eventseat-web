@@ -8,7 +8,8 @@ import {
   type OnInit,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
@@ -31,7 +32,20 @@ import {
   toEventRequest,
   toFormValue,
 } from '../data-access/event-form';
+import {
+  applyStrategyType,
+  ascendingSteps,
+  type DemandStepFormValue,
+  MAX_DEMAND_STEPS,
+  toStrategyFormValue,
+} from '../data-access/pricing-strategy-form';
+import {
+  PRICING_STRATEGY_TYPES,
+  type PricingStrategyType,
+} from '../../pricing/data-access/pricing.models';
 import { formClasses } from './organizer-form.styles';
+
+const DEFAULT_STEPS = toStrategyFormValue({ type: 'FIXED' }).steps;
 
 interface ConflictDetails {
   title?: string;
@@ -47,7 +61,7 @@ const PRICE_FIELDS = [
 /** Create (`/organizer/events/new`) and edit (`/organizer/events/:id/edit`) in one form. */
 @Component({
   selector: 'es-event-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TranslocoDirective, FieldError],
+  imports: [ReactiveFormsModule, RouterLink, TranslocoDirective, FieldError, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section *transloco="let t" [class]="css.card">
@@ -226,6 +240,197 @@ const PRICE_FIELDS = [
           </div>
         </fieldset>
 
+        <fieldset class="space-y-4" formGroupName="strategy" data-testid="strategy">
+          <legend class="text-base font-semibold">
+            {{ t('organizer.eventForm.strategy.title') }}
+          </legend>
+          <p [class]="css.hint">{{ t('organizer.eventForm.strategy.hint') }}</p>
+          <div>
+            <label for="strategyType" [class]="css.label">{{
+              t('organizer.eventForm.strategy.type')
+            }}</label>
+            <select
+              id="strategyType"
+              formControlName="type"
+              [class]="css.input"
+              aria-describedby="strategyType-hint"
+              data-testid="strategy-type"
+            >
+              @for (type of strategyTypes; track type) {
+                <option [value]="type">
+                  {{ t('organizer.eventForm.strategy.types.' + type) }}
+                </option>
+              }
+            </select>
+            <p id="strategyType-hint" [class]="css.hint">
+              {{ t('organizer.eventForm.strategy.descriptions.' + strategyType()) }}
+            </p>
+          </div>
+
+          @switch (strategyType()) {
+            @case ('EARLY_BIRD') {
+              <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label for="daysBefore" [class]="css.label">{{
+                    t('organizer.eventForm.strategy.daysBefore')
+                  }}</label>
+                  <input
+                    id="daysBefore"
+                    type="number"
+                    min="1"
+                    max="365"
+                    dir="ltr"
+                    formControlName="daysBefore"
+                    [class]="css.input"
+                    [attr.aria-invalid]="strategyInvalid('daysBefore')"
+                    aria-describedby="daysBefore-error"
+                  />
+                  <es-field-error
+                    id="daysBefore-error"
+                    [errors]="strategy.controls.daysBefore.errors"
+                    [show]="strategy.controls.daysBefore.touched"
+                  />
+                </div>
+                <ng-container [ngTemplateOutlet]="discountField" />
+              </div>
+            }
+            @case ('LAST_MINUTE') {
+              <div class="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label for="hoursBefore" [class]="css.label">{{
+                    t('organizer.eventForm.strategy.hoursBefore')
+                  }}</label>
+                  <input
+                    id="hoursBefore"
+                    type="number"
+                    min="1"
+                    max="336"
+                    dir="ltr"
+                    formControlName="hoursBefore"
+                    [class]="css.input"
+                    [attr.aria-invalid]="strategyInvalid('hoursBefore')"
+                    aria-describedby="hoursBefore-error"
+                  />
+                  <es-field-error
+                    id="hoursBefore-error"
+                    [errors]="strategy.controls.hoursBefore.errors"
+                    [show]="strategy.controls.hoursBefore.touched"
+                  />
+                </div>
+                <ng-container [ngTemplateOutlet]="discountField" />
+                <div>
+                  <label for="maxOccupancyPercent" [class]="css.label">{{
+                    t('organizer.eventForm.strategy.maxOccupancy')
+                  }}</label>
+                  <input
+                    id="maxOccupancyPercent"
+                    type="number"
+                    min="0"
+                    max="100"
+                    dir="ltr"
+                    formControlName="maxOccupancyPercent"
+                    [class]="css.input"
+                    [attr.aria-invalid]="strategyInvalid('maxOccupancyPercent')"
+                    aria-describedby="maxOccupancyPercent-error"
+                  />
+                  <es-field-error
+                    id="maxOccupancyPercent-error"
+                    [errors]="strategy.controls.maxOccupancyPercent.errors"
+                    [show]="strategy.controls.maxOccupancyPercent.touched"
+                  />
+                </div>
+              </div>
+            }
+            @case ('DEMAND') {
+              <div formArrayName="steps" class="space-y-2">
+                <p class="text-sm font-medium">{{ t('organizer.eventForm.strategy.steps') }}</p>
+                @for (step of steps.controls; track step; let i = $index) {
+                  <div [formGroupName]="i" class="flex items-end gap-3" data-testid="demand-step">
+                    <div class="flex-1">
+                      <label [for]="'stepOccupancy' + i" [class]="css.label">{{
+                        t('organizer.eventForm.strategy.stepOccupancy')
+                      }}</label>
+                      <input
+                        [id]="'stepOccupancy' + i"
+                        type="number"
+                        min="0"
+                        max="100"
+                        dir="ltr"
+                        formControlName="occupancyPercent"
+                        [class]="css.input"
+                      />
+                    </div>
+                    <div class="flex-1">
+                      <label [for]="'stepIncrease' + i" [class]="css.label">{{
+                        t('organizer.eventForm.strategy.stepIncrease')
+                      }}</label>
+                      <input
+                        [id]="'stepIncrease' + i"
+                        type="number"
+                        min="-90"
+                        max="200"
+                        dir="ltr"
+                        formControlName="adjustmentPercent"
+                        [class]="css.input"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      class="mb-1 rounded p-2 text-slate-500 hover:bg-slate-100 hover:text-rose-700 disabled:opacity-40"
+                      [disabled]="steps.length <= 1"
+                      [attr.aria-label]="
+                        t('organizer.eventForm.strategy.removeStep', { index: i + 1 })
+                      "
+                      (click)="removeStep(i)"
+                    >
+                      <span aria-hidden="true">✕</span>
+                    </button>
+                  </div>
+                }
+                @if (steps.errors?.['stepsOrder']) {
+                  <p class="text-sm text-rose-700" role="alert" data-testid="steps-order">
+                    {{ t('organizer.eventForm.strategy.stepsOrder') }}
+                  </p>
+                }
+                <button
+                  type="button"
+                  class="text-sm font-medium text-indigo-700 hover:underline disabled:opacity-40"
+                  [disabled]="steps.length >= maxSteps"
+                  data-testid="add-step"
+                  (click)="addStep()"
+                >
+                  {{ t('organizer.eventForm.strategy.addStep') }}
+                </button>
+              </div>
+            }
+          }
+
+          <ng-template #discountField>
+            <div>
+              <label for="discountPercent" [class]="css.label">{{
+                t('organizer.eventForm.strategy.discount')
+              }}</label>
+              <input
+                id="discountPercent"
+                type="number"
+                min="0"
+                max="90"
+                step="0.5"
+                dir="ltr"
+                formControlName="discountPercent"
+                [class]="css.input"
+                [attr.aria-invalid]="strategyInvalid('discountPercent')"
+                aria-describedby="discountPercent-error"
+              />
+              <es-field-error
+                id="discountPercent-error"
+                [errors]="strategy.controls.discountPercent.errors"
+                [show]="strategy.controls.discountPercent.touched"
+              />
+            </div>
+          </ng-template>
+        </fieldset>
+
         <div class="grid gap-6 sm:grid-cols-2">
           <div>
             <label for="tags" [class]="css.label">{{ t('organizer.eventForm.tags') }}</label>
@@ -301,6 +506,8 @@ export class EventFormPage implements OnInit {
   protected readonly categories = EVENT_CATEGORIES;
   protected readonly currencies = CURRENCIES;
   protected readonly priceFields = PRICE_FIELDS;
+  protected readonly strategyTypes = PRICING_STRATEGY_TYPES;
+  protected readonly maxSteps = MAX_DEMAND_STEPS;
 
   protected readonly venues = signal<VenueSummary[]>([]);
   protected readonly venuesLoaded = signal(false);
@@ -326,12 +533,106 @@ export class EventFormPage implements OnInit {
       premiumPrice: this.fb.control<number | null>(null, Validators.min(0)),
       vipPrice: this.fb.control<number | null>(null, Validators.min(0)),
       accessiblePrice: this.fb.control<number | null>(null, Validators.min(0)),
+      strategy: this.fb.group({
+        type: this.fb.control<PricingStrategyType>('FIXED'),
+        daysBefore: this.fb.control<number | null>(30, [
+          Validators.required,
+          Validators.min(1),
+          Validators.max(365),
+        ]),
+        hoursBefore: this.fb.control<number | null>(48, [
+          Validators.required,
+          Validators.min(1),
+          Validators.max(336),
+        ]),
+        discountPercent: this.fb.control<number | null>(20, [
+          Validators.required,
+          Validators.min(0),
+          Validators.max(90),
+        ]),
+        maxOccupancyPercent: this.fb.control<number | null>(80, [
+          Validators.required,
+          Validators.min(0),
+          Validators.max(100),
+        ]),
+        steps: this.fb.array(
+          DEFAULT_STEPS.map((step) => this.stepGroup(step)),
+          ascendingSteps,
+        ),
+      }),
       tags: [''],
       imageUrl: ['', httpsUrl],
       publish: [false],
     },
     { validators: endsAfterStart },
   );
+
+  protected get strategy() {
+    return this.form.controls.strategy;
+  }
+
+  protected get steps() {
+    return this.form.controls.strategy.controls.steps;
+  }
+
+  /** The chosen rule as a signal, so the template switches fields with OnPush. */
+  protected readonly strategyType = toSignal(
+    this.form.controls.strategy.controls.type.valueChanges,
+    { initialValue: this.form.controls.strategy.controls.type.value },
+  );
+
+  constructor() {
+    applyStrategyType(this.strategy, this.strategy.controls.type.value);
+    this.strategy.controls.type.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((type) => applyStrategyType(this.strategy, type));
+  }
+
+  protected strategyInvalid(
+    name: 'daysBefore' | 'hoursBefore' | 'discountPercent' | 'maxOccupancyPercent',
+  ): boolean {
+    const control = this.strategy.controls[name];
+    return control.touched && control.invalid;
+  }
+
+  protected addStep(): void {
+    if (this.steps.length >= MAX_DEMAND_STEPS) return;
+    const last = this.steps.at(this.steps.length - 1)?.getRawValue();
+    this.steps.push(
+      this.stepGroup({
+        occupancyPercent: Math.min(100, (last?.occupancyPercent ?? 0) + 10),
+        adjustmentPercent: last?.adjustmentPercent ?? 10,
+      }),
+    );
+  }
+
+  protected removeStep(index: number): void {
+    if (this.steps.length > 1) this.steps.removeAt(index);
+  }
+
+  private stepGroup(step: DemandStepFormValue) {
+    return this.fb.group({
+      occupancyPercent: this.fb.control<number | null>(step.occupancyPercent, [
+        Validators.required,
+        Validators.min(0),
+        Validators.max(100),
+      ]),
+      adjustmentPercent: this.fb.control<number | null>(step.adjustmentPercent, [
+        Validators.required,
+        Validators.min(-90),
+        Validators.max(200),
+      ]),
+    });
+  }
+
+  /** `setValue` needs the steps array to have the right length first. */
+  private fill(value: EventFormValue): void {
+    this.steps.clear({ emitEvent: false });
+    for (const step of value.strategy.steps)
+      this.steps.push(this.stepGroup(step), { emitEvent: false });
+    this.form.setValue(value);
+    applyStrategyType(this.strategy, value.strategy.type);
+  }
 
   ngOnInit(): void {
     this.venuesApi
@@ -353,7 +654,7 @@ export class EventFormPage implements OnInit {
         .subscribe({
           next: ({ event }) => {
             this.status.set(event.status);
-            this.form.setValue(toFormValue(event));
+            this.fill(toFormValue(event));
             if (event.status !== 'DRAFT') this.form.controls.venueId.disable();
           },
           error: (error: unknown) => this.errorKey.set(errorKeyOf(error)),

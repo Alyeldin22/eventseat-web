@@ -116,7 +116,11 @@ describe('EventFormPage', () => {
       jasmine.objectContaining({
         title: 'Cairo Jazz Night',
         venueId: 'v1',
-        pricing: { currency: 'EGP', tiers: { STANDARD: 25_000, VIP: 90_050 } },
+        pricing: {
+          currency: 'EGP',
+          tiers: { STANDARD: 25_000, VIP: 90_050 },
+          strategy: { type: 'FIXED' },
+        },
         tags: ['jazz', 'live'],
         publish: false,
       }),
@@ -124,6 +128,64 @@ describe('EventFormPage', () => {
     req.flush({ success: true, data: eventSummary({ id: 'new1' }) });
 
     expect(router.navigate).toHaveBeenCalledWith(['/events', 'new1']);
+  });
+
+  it('sends the chosen pricing rule with its own fields only', () => {
+    create();
+    fillValidForm();
+    expect(el.querySelector('#discountPercent')).toBeNull();
+
+    set('#strategyType', 'LAST_MINUTE');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('A discount close to the start');
+    set('#hoursBefore', '24');
+    set('#discountPercent', '15');
+    set('#maxOccupancyPercent', '70');
+    submit();
+
+    const req = backend.expectOne(`${BASE}/events`);
+    expect(req.request.body.pricing.strategy).toEqual({
+      type: 'LAST_MINUTE',
+      hoursBefore: 24,
+      discountBps: 1_500,
+      maxOccupancy: 0.7,
+    });
+    req.flush({ success: true, data: eventSummary({ id: 'new2' }) });
+  });
+
+  it('edits demand steps and blocks steps out of order', () => {
+    create();
+    fillValidForm();
+    set('#strategyType', 'DEMAND');
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid=demand-step]').length).toBe(3);
+
+    el.querySelector<HTMLButtonElement>('[data-testid=add-step]')!.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('[data-testid=demand-step]').length).toBe(4);
+    expect(el.querySelector<HTMLInputElement>('#stepOccupancy3')?.value).toBe('100');
+
+    set('#stepOccupancy1', '40');
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid=steps-order]')).not.toBeNull();
+    submit();
+    backend.expectNone(`${BASE}/events`);
+
+    set('#stepOccupancy1', '60');
+    set('#stepIncrease3', '50');
+    fixture.detectChanges();
+    submit();
+    const req = backend.expectOne(`${BASE}/events`);
+    expect(req.request.body.pricing.strategy).toEqual({
+      type: 'DEMAND',
+      steps: [
+        { occupancy: 0.5, adjustmentBps: 1_000 },
+        { occupancy: 0.6, adjustmentBps: 2_000 },
+        { occupancy: 0.9, adjustmentBps: 3_500 },
+        { occupancy: 1, adjustmentBps: 5_000 },
+      ],
+    });
+    req.flush({ success: true, data: eventSummary({ id: 'new3' }) });
   });
 
   it('shows which event clashes with the chosen time', () => {
@@ -153,6 +215,7 @@ describe('EventFormPage', () => {
     expect(el.querySelector<HTMLInputElement>('#title')?.value).toBe('Cairo Jazz Night');
     expect(el.querySelector<HTMLSelectElement>('#venueId')?.disabled).toBeTrue();
     expect(el.textContent).toContain('The venue can only change while the event is a draft.');
+    expect(el.querySelector<HTMLSelectElement>('#strategyType')?.value).toBe('FIXED');
 
     set('#title', 'Cairo Jazz Night II');
     submit();
