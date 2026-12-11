@@ -76,6 +76,15 @@ describe('BookingPage', () => {
     expect(text('[data-testid=cancel]')).toBe('Cancel booking');
   });
 
+  it('shows the base price next to a seat priced by a pricing rule', () => {
+    const held = booking();
+    held.seats[0] = { ...held.seats[0]!, basePrice: 150_000, price: 120_000 };
+    render(held);
+    const base = el.querySelectorAll('[data-testid=seat-base-price]');
+    expect(base.length).toBe(1);
+    expect(base[0]?.textContent).toContain('1,500');
+  });
+
   it('shows the expired state when the hold ran out before checkout', () => {
     render();
     q('[data-testid=confirm]')!.click();

@@ -140,6 +140,12 @@ import { BookingStore } from '../data-access/booking.store';
                     {{ t('venues.seatCategories.' + seat.category) }}
                   </td>
                   <td class="py-2 text-end">
+                    @if (seat.basePrice !== seat.price) {
+                      <s class="me-1 text-xs text-slate-400" data-testid="seat-base-price">
+                        <span class="sr-only">{{ t('bookings.checkout.basePrice') }}</span>
+                        {{ seat.basePrice | money: b.currency : language.current() }}
+                      </s>
+                    }
                     {{ seat.price | money: b.currency : language.current() }}
                   </td>
                 </tr>
