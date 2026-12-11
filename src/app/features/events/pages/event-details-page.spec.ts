@@ -120,8 +120,20 @@ describe('EventDetailsPage', () => {
   });
 
   it('offers editing to the organizer who owns the event', () => {
-    render(eventDetails({ organizerId: 'u1' }), 'ORGANIZER');
+    render(eventDetails({ organizerId: 'u1', startsAt: '2999-01-01T18:00:00.000Z' }), 'ORGANIZER');
     expect(el.querySelector('[data-testid=edit-event]')).not.toBeNull();
+    // Signed in and on sale: the waitlist panel checks for an entry.
+    backend
+      .expectOne(`${BASE}/events/e1/waitlist/me`)
+      .flush(
+        { success: false, error: { code: 'NOT_FOUND', message: 'x' } },
+        { status: 404, statusText: 'Not Found' },
+      );
+  });
+
+  it('offers the waitlist while tickets are on sale', () => {
+    render(eventDetails({ startsAt: '2999-01-01T18:00:00.000Z' }));
+    expect(el.querySelector('[data-testid=waitlist]')).not.toBeNull();
   });
 
   it('shows a translated error when the event is missing', () => {

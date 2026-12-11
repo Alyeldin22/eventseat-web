@@ -8,13 +8,22 @@ import { ServerClock } from '../../../core/time/server-clock';
 import { MoneyPipe } from '../../../shared/pipes/money.pipe';
 import { PriceAdjustments } from '../../pricing/components/price-adjustments';
 import { strategyPhrase } from '../../pricing/data-access/price-breakdown';
+import { WaitlistPanel } from '../../waitlist/components/waitlist-panel';
 import { SeatMapPreview } from '../../venues/components/seat-map-preview';
 import { categoryAccent } from '../components/category-accent';
 import { EventDetailsStore } from '../data-access/event-details.store';
 
 @Component({
   selector: 'es-event-details-page',
-  imports: [TranslocoDirective, RouterLink, DatePipe, MoneyPipe, SeatMapPreview, PriceAdjustments],
+  imports: [
+    TranslocoDirective,
+    RouterLink,
+    DatePipe,
+    MoneyPipe,
+    SeatMapPreview,
+    PriceAdjustments,
+    WaitlistPanel,
+  ],
   providers: [EventDetailsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -182,6 +191,10 @@ import { EventDetailsStore } from '../data-access/event-details.store';
             </aside>
           </div>
         </article>
+
+        @if (onSale()) {
+          <es-waitlist-panel [eventId]="e.id" />
+        }
 
         <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 class="text-lg font-semibold">{{ t('events.details.seatMap') }}</h2>
