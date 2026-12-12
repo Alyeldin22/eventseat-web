@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslocoDirective } from '@jsverse/transloco';
+import { NotificationBell } from '../../features/notifications/components/notification-bell';
 import { LanguageSwitcher } from '../../shared/ui/language-switcher/language-switcher';
 import { AuthStore } from '../auth/auth.store';
 
 @Component({
   selector: 'es-app-header',
-  imports: [RouterLink, RouterLinkActive, TranslocoDirective, LanguageSwitcher],
+  imports: [RouterLink, RouterLinkActive, TranslocoDirective, LanguageSwitcher, NotificationBell],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header *transloco="let t" class="border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -81,6 +82,7 @@ import { AuthStore } from '../auth/auth.store';
 
         <div class="flex items-center gap-3 text-sm">
           @if (auth.user(); as user) {
+            <es-notification-bell />
             <a
               routerLink="/account"
               class="font-medium text-slate-700 hover:text-indigo-700"

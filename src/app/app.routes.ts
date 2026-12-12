@@ -23,6 +23,13 @@ export const routes: Routes = [
     loadChildren: () => import('./features/tickets/tickets.routes').then((m) => m.TICKETS_ROUTES),
   },
   {
+    path: 'notifications',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/notifications/pages/notifications-page').then((m) => m.NotificationsPage),
+    title: 'EventSeat · Notifications',
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },

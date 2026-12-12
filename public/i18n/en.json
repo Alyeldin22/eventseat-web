@@ -574,5 +574,23 @@
       "unsupported": "Camera scanning is not available in this browser. Type the code, or use a hardware scanner.",
       "denied": "The camera could not be opened. Allow camera access and try again."
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {{count}} unread",
+    "markAllRead": "Mark all as read",
+    "empty": "No notifications yet.",
+    "seeAll": "See all notifications",
+    "unread": "Unread",
+    "retention": "Notifications are kept for 90 days.",
+    "types": {
+      "BOOKING_CONFIRMED": "Your booking for {{eventTitle}} is confirmed ({{seats}} seats). Your tickets are ready.",
+      "BOOKING_CANCELLED": "Your booking for {{eventTitle}} was cancelled ({{seats}} seats).",
+      "HOLD_EXPIRED": "Your seat hold for {{eventTitle}} expired. The seats went back on sale.",
+      "WAITLIST_OFFER": "Good news: {{quantity}} seats opened up for {{eventTitle}}. Book before {{offerExpiresAt}}.",
+      "TICKET_CHECKED_IN": "Welcome to {{eventTitle}}! Your ticket for row {{row}}, seat {{number}} was checked in.",
+      "UNKNOWN": "You have a new notification."
+    }
   }
 }
