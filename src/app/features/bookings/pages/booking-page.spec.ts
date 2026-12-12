@@ -70,6 +70,7 @@ describe('BookingPage', () => {
     fixture.detectChanges();
 
     expect(q('[data-testid=confirmed]')).not.toBeNull();
+    expect(q('[data-testid=view-tickets]')?.getAttribute('href')).toBe('/tickets?event=e1');
     expect(q('[data-testid=confirm]')).toBeNull();
     expect(q('[data-testid=countdown]')).toBeNull();
     expect(text('[data-testid=booking-status]')).toBe('Confirmed');

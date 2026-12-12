@@ -15,7 +15,8 @@
     "signOut": "Sign out",
     "signedInAs": "Signed in as {{name}}",
     "events": "Events",
-    "bookings": "My bookings"
+    "bookings": "My bookings",
+    "tickets": "My tickets"
   },
   "language": {
     "label": "Language",
@@ -425,7 +426,8 @@
       "paymentNote": "Payment is simulated in this demo: confirming completes the booking.",
       "event": "Event",
       "reference": "Booking reference",
-      "basePrice": "Base price"
+      "basePrice": "Base price",
+      "viewTickets": "View your tickets"
     },
     "status": {
       "HELD": "Held",
@@ -502,5 +504,35 @@
     "leave": "Leave the waitlist",
     "leaving": "Leaving…",
     "left": "You left the waitlist."
+  },
+  "tickets": {
+    "status": {
+      "VALID": "Valid",
+      "CHECKED_IN": "Checked in",
+      "VOID": "Cancelled"
+    },
+    "list": {
+      "title": "My tickets",
+      "subtitle": "Show the QR code at the door, or tell staff the code under it.",
+      "filter": "Filter by status",
+      "all": "All",
+      "allEvents": "All events",
+      "loading": "Loading your tickets…",
+      "empty": "You have no tickets yet. Tickets appear here as soon as you confirm a booking.",
+      "browse": "Browse events",
+      "show": "Show ticket"
+    },
+    "detail": {
+      "back": "Back to my tickets",
+      "loading": "Loading your ticket…",
+      "admitOne": "Admit one",
+      "qrAlt": "QR code for your ticket to {{title}}",
+      "showAtDoor": "Turn up your screen brightness and show this code at the door.",
+      "checkedInAt": "Checked in at {{time}}",
+      "seat": "Seat",
+      "seatType": "Seat type",
+      "code": "Ticket code",
+      "booking": "View booking"
+    }
   }
 }

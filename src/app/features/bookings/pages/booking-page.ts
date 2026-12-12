@@ -59,12 +59,19 @@ import { BookingStore } from '../data-access/booking.store';
         <div role="status" aria-live="polite">
           @switch (b.status) {
             @case ('CONFIRMED') {
-              <p
-                class="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800"
+              <div
+                class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-800"
                 data-testid="confirmed"
               >
-                {{ t('bookings.checkout.confirmed') }}
-              </p>
+                <p>{{ t('bookings.checkout.confirmed') }}</p>
+                <a
+                  routerLink="/tickets"
+                  [queryParams]="{ event: b.event.id }"
+                  class="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800"
+                  data-testid="view-tickets"
+                  >{{ t('bookings.checkout.viewTickets') }}</a
+                >
+              </div>
             }
             @case ('CANCELLED') {
               <p class="rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-700">

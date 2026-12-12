@@ -19,6 +19,10 @@ export const routes: Routes = [
       import('./features/bookings/bookings.routes').then((m) => m.BOOKINGS_ROUTES),
   },
   {
+    path: 'tickets',
+    loadChildren: () => import('./features/tickets/tickets.routes').then((m) => m.TICKETS_ROUTES),
+  },
+  {
     path: 'auth',
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
