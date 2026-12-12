@@ -81,13 +81,30 @@ import { SeatSelectionStore } from '../data-access/seat-selection.store';
               [states]="store.states()"
               (seatToggle)="store.toggle($event)"
             />
-            <button
-              type="button"
-              class="mt-3 text-sm font-medium text-indigo-700 hover:underline"
-              (click)="store.refresh()"
-            >
-              {{ t('bookings.picker.refresh') }}
-            </button>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <button
+                type="button"
+                class="font-medium text-indigo-700 hover:underline"
+                (click)="store.refresh()"
+              >
+                {{ t('bookings.picker.refresh') }}
+              </button>
+              <span
+                class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-medium"
+                [class]="
+                  store.isLive() ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                "
+                role="status"
+                data-testid="live-status"
+              >
+                <span
+                  aria-hidden="true"
+                  class="size-2 rounded-full"
+                  [class]="store.isLive() ? 'animate-pulse bg-emerald-500' : 'bg-slate-400'"
+                ></span>
+                {{ store.isLive() ? t('bookings.picker.live') : t('bookings.picker.notLive') }}
+              </span>
+            </div>
           </div>
 
           <aside

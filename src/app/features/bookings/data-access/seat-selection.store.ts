@@ -1,8 +1,21 @@
 import { computed, DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, filter, forkJoin, interval, of, type Subscription } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  EMPTY,
+  filter,
+  forkJoin,
+  interval,
+  of,
+  Subject,
+  type Subscription,
+  switchMap,
+} from 'rxjs';
 import { ApiError, errorKeyOf } from '../../../core/http/api-error';
+import { type SeatsChangedMessage } from '../../../core/realtime/realtime.models';
+import { RealtimeService } from '../../../core/realtime/realtime.service';
 import { ServerClock } from '../../../core/time/server-clock';
 import { type EventDetails } from '../../events/data-access/event.models';
 import { EventsApi } from '../../events/data-access/events.api';
@@ -12,9 +25,18 @@ import { type PriceQuote } from '../../pricing/data-access/pricing.models';
 import { seatsByCategory } from '../../venues/data-access/seat-map';
 import { MAX_SEATS_PER_BOOKING, type SeatAvailability } from './booking.models';
 import { BookingsApi } from './bookings.api';
-import { type PlacedSeat, placeSeats, seatStates, toggleSeat } from './seat-selection';
+import {
+  applySeatChange,
+  type PlacedSeat,
+  placeSeats,
+  seatStates,
+  toggleSeat,
+} from './seat-selection';
 
-/** How often the seat map re-reads availability; 0 disables polling. Live push arrives with WebSockets. */
+/**
+ * How often the seat map re-reads availability while the live connection is
+ * down (a fallback; live updates arrive over Socket.io). 0 disables polling.
+ */
 export const SEAT_POLL_INTERVAL_MS = new InjectionToken<number>('SEAT_POLL_INTERVAL_MS', {
   providedIn: 'root',
   factory: () => 15_000,
@@ -32,7 +54,12 @@ interface SelectionState {
   takenSeats: string[];
   activeHoldId: string | null;
   errorKey: string | null;
+  /** Server time of the last availability snapshot; older live messages are already in it. */
+  snapshotAt: number;
 }
+
+/** Wait this long after the last sale or release before re-reading demand-based prices. */
+export const PRICE_REFRESH_DEBOUNCE_MS = 1_500;
 
 const INITIAL: SelectionState = {
   status: 'idle',
@@ -45,6 +72,7 @@ const INITIAL: SelectionState = {
   takenSeats: [],
   activeHoldId: null,
   errorKey: null,
+  snapshotAt: 0,
 };
 
 export interface SelectedSeat extends PlacedSeat, CurrentPrice {}
@@ -59,8 +87,21 @@ export class SeatSelectionStore {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pollMs = inject(SEAT_POLL_INTERVAL_MS);
+  private readonly realtime = inject(RealtimeService);
   private readonly state = signal<SelectionState>(INITIAL);
+  private readonly priceRefresh$ = new Subject<string>();
   private polling: Subscription | null = null;
+  private live: Subscription | null = null;
+
+  constructor() {
+    this.priceRefresh$
+      .pipe(
+        debounceTime(PRICE_REFRESH_DEBOUNCE_MS),
+        switchMap((eventId) => this.pricingApi.quote(eventId).pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((quote) => this.state.update((s) => ({ ...s, quote })));
+  }
 
   readonly maxSeats = MAX_SEATS_PER_BOOKING;
   readonly details = computed(() => this.state().details);
@@ -72,6 +113,8 @@ export class SeatSelectionStore {
   readonly takenSeats = computed(() => this.state().takenSeats);
   readonly activeHoldId = computed(() => this.state().activeHoldId);
   readonly selectedIds = computed(() => this.state().selected);
+  /** True while seat changes arrive live; otherwise the map falls back to polling. */
+  readonly isLive = this.realtime.isLive;
 
   readonly states = computed(() => seatStates(this.state().availability, this.state().selected));
 
@@ -131,7 +174,9 @@ export class SeatSelectionStore {
             details,
             availability: seats.value,
             quote,
+            snapshotAt: timeOf(seats.serverTime),
           }));
+          this.startLive(eventId);
           this.startPolling(eventId);
         },
         error: (error: unknown) =>
@@ -154,6 +199,7 @@ export class SeatSelectionStore {
             ...s,
             availability: value,
             selected: s.selected.filter((id) => !taken.has(id)),
+            snapshotAt: timeOf(serverTime),
           }));
         },
         // A failed background refresh keeps the last known map.
@@ -255,14 +301,58 @@ export class SeatSelectionStore {
     this.state.update((s) => ({ ...s, holding: false, errorKey: errorKeyOf(error) }));
   }
 
+  /**
+   * Live seat changes for this event. A picked seat someone else takes is
+   * dropped from the selection and named in the "taken" notice. After a
+   * reconnect the snapshot is reloaded, since pushes sent while offline are lost.
+   */
+  private startLive(eventId: string): void {
+    this.live?.unsubscribe();
+    const feed = this.realtime
+      .seatChanges(eventId)
+      .subscribe((change) => this.applyLiveChange(change));
+    feed.add(this.realtime.reconnected().subscribe(() => this.refresh()));
+    this.live = feed;
+    this.destroyRef.onDestroy(() => feed.unsubscribe());
+  }
+
+  private applyLiveChange(change: SeatsChangedMessage): void {
+    const { availability, snapshotAt, holding, details } = this.state();
+    if (!availability || !details || timeOf(change.at) < snapshotAt) return;
+
+    const takenNow =
+      change.status === 'FREE' || holding
+        ? [] // While our own hold is in flight, its HELD echo must not undo the picks.
+        : this.state().selected.filter((id) => change.seatIds.includes(id));
+    this.state.update((s) => ({
+      ...s,
+      availability: applySeatChange(availability, change),
+      selected: s.selected.filter((id) => !takenNow.includes(id)),
+      takenSeats: takenNow.length ? takenNow : s.takenSeats,
+    }));
+    // Demand pricing moves with occupancy.
+    if (change.status !== 'HELD') this.priceRefresh$.next(details.event.id);
+  }
+
   private startPolling(eventId: string): void {
     this.polling?.unsubscribe();
     if (this.pollMs <= 0) return;
     this.polling = interval(this.pollMs)
       .pipe(
-        filter(() => !this.state().holding && this.state().details?.event.id === eventId),
+        filter(
+          () =>
+            !this.realtime.isLive() &&
+            !this.state().holding &&
+            this.state().details?.event.id === eventId,
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => this.refresh());
   }
+}
+
+/** Epoch ms of a server timestamp; unknown times never hide a live message. */
+function timeOf(iso: string | null): number {
+  const ms = iso ? Date.parse(iso) : NaN;
+  return Number.isNaN(ms) ? 0 : ms;
 }

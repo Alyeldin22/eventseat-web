@@ -1,6 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { type ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { eventDetails } from '../../../../testing/event-fixtures';
 import { bestSeatsResult, priceQuote } from '../../../../testing/pricing-fixtures';
@@ -8,7 +8,12 @@ import { type PriceQuote } from '../../pricing/data-access/pricing.models';
 import { getTranslocoTestingModule } from '../../../../testing/transloco-testing';
 import { API_BASE_URL } from '../../../core/config/api.config';
 import { apiErrorInterceptor } from '../../../core/http/interceptors/api-error.interceptor';
-import { SEAT_POLL_INTERVAL_MS } from '../data-access/seat-selection.store';
+import { SOCKET_FACTORY } from '../../../core/realtime/socket';
+import { type FakeSocket, fakeSocketFactory } from '../../../../testing/fake-socket';
+import {
+  PRICE_REFRESH_DEBOUNCE_MS,
+  SEAT_POLL_INTERVAL_MS,
+} from '../data-access/seat-selection.store';
 import { SeatSelectionPage } from './seat-selection-page';
 
 const BASE = 'http://api.test/api/v1';
@@ -19,6 +24,7 @@ describe('SeatSelectionPage', () => {
   let backend: HttpTestingController;
   let el: HTMLElement;
   let navigate: jasmine.Spy;
+  let sockets: FakeSocket[];
 
   const q = (selector: string) => el.querySelector<HTMLElement>(selector);
   const text = (selector: string) => q(selector)?.textContent?.replace(/\s+/g, ' ').trim();
@@ -55,11 +61,14 @@ describe('SeatSelectionPage', () => {
   }
 
   beforeEach(() => {
+    const fake = fakeSocketFactory();
+    sockets = fake.sockets;
     TestBed.configureTestingModule({
       imports: [SeatSelectionPage, getTranslocoTestingModule()],
       providers: [
         { provide: API_BASE_URL, useValue: BASE },
         { provide: SEAT_POLL_INTERVAL_MS, useValue: 0 },
+        { provide: SOCKET_FACTORY, useValue: fake.factory },
         provideRouter([]),
         provideHttpClient(withInterceptors([apiErrorInterceptor])),
         provideHttpClientTesting(),
@@ -191,5 +200,79 @@ describe('SeatSelectionPage', () => {
 
     expect(q('[data-testid=not-on-sale]')).not.toBeNull();
     expect(el.querySelector<HTMLButtonElement>('[data-testid=hold]')?.disabled).toBeTrue();
+  });
+
+  describe('live updates', () => {
+    const push = (
+      status: 'HELD' | 'SOLD' | 'FREE',
+      seatIds: string[],
+      at = '2026-12-09T10:00:05.000Z',
+    ) => {
+      sockets[0]!.push('seats:changed', { eventId: 'e1', seatIds, status, at });
+      fixture.detectChanges();
+    };
+    const state = (id: string) => q(`[data-seat-id="${id}"]`)?.getAttribute('data-state');
+
+    it('watches the event and shows when the map is live', () => {
+      render();
+      expect(sockets[0]!.options.path).toBe('/api/v1/realtime');
+      expect(text('[data-testid=live-status]')).toBe('Updating every few seconds');
+
+      sockets[0]!.accept();
+      fixture.detectChanges();
+      expect(sockets[0]!.emitted).toContain(['event:watch', 'e1']);
+      expect(text('[data-testid=live-status]')).toContain('Live');
+    });
+
+    it('paints held, sold and freed seats as they happen', () => {
+      render(eventDetails(), []);
+      sockets[0]!.accept();
+
+      push('HELD', ['ORC-A-2']);
+      expect(state('ORC-A-2')).toBe('held');
+      push('FREE', ['ORC-A-2']);
+      expect(state('ORC-A-2')).toBe('available');
+    });
+
+    it('drops a picked seat that someone else takes and says which', () => {
+      render(eventDetails(), []);
+      sockets[0]!.accept();
+      clickSeat('ORC-A-2');
+      clickSeat('ORC-B-2');
+
+      push('HELD', ['ORC-A-2']);
+
+      expect(state('ORC-A-2')).toBe('held');
+      expect(state('ORC-B-2')).toBe('selected');
+      expect(q('[data-testid=taken]')).not.toBeNull();
+    });
+
+    it('ignores changes older than the snapshot it already shows', () => {
+      render(eventDetails(), ['ORC-A-1']);
+      sockets[0]!.accept();
+      push('FREE', ['ORC-A-1'], '2026-12-09T09:59:59.000Z');
+      expect(state('ORC-A-1')).toBe('sold');
+    });
+
+    it('re-reads demand prices once after a burst of sales', fakeAsync(() => {
+      render(eventDetails(), []);
+      sockets[0]!.accept();
+      push('SOLD', ['ORC-A-2']);
+      push('SOLD', ['ORC-B-2']);
+      tick(PRICE_REFRESH_DEBOUNCE_MS);
+      flushQuote(priceQuote());
+      backend.expectNone(`${BASE}/events/e1/pricing`);
+    }));
+
+    it('reloads the snapshot after reconnecting', () => {
+      render(eventDetails(), []);
+      sockets[0]!.accept();
+      sockets[0]!.drop();
+      sockets[0]!.accept();
+      backend.expectOne(`${BASE}/events/e1/seats`).flush(seats(['ORC-B-1'], []));
+      flushQuote(null);
+      fixture.detectChanges();
+      expect(state('ORC-B-1')).toBe('held');
+    });
   });
 });

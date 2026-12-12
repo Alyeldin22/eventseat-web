@@ -1,5 +1,6 @@
 import { type Seat, type Section } from '../../venues/data-access/venue.models';
-import { SeatGrid, seatStates, toggleSeat } from './seat-selection';
+import { type SeatAvailability } from './booking.models';
+import { applySeatChange, SeatGrid, seatStates, toggleSeat } from './seat-selection';
 
 const seat = (id: string, number: number, x: number, y: number): Seat => ({
   id,
@@ -116,5 +117,53 @@ describe('seat selection', () => {
     it('recovers from an unknown seat by going to the first one', () => {
       expect(grid.move('nope', 'ArrowRight', 'rtl')).toBe('A-3');
     });
+  });
+});
+
+describe('applySeatChange', () => {
+  const snapshot: SeatAvailability = {
+    eventId: 'e1',
+    held: ['A-2', 'A-3'],
+    sold: ['B-1'],
+    mine: ['A-3'],
+  };
+
+  it('marks newly held seats as held and keeps the buyer’s own holds', () => {
+    expect(applySeatChange(snapshot, { status: 'HELD', seatIds: ['A-1', 'A-3'] })).toEqual({
+      eventId: 'e1',
+      held: ['A-1', 'A-2', 'A-3'],
+      sold: ['B-1'],
+      mine: ['A-3'],
+    });
+  });
+
+  it('moves sold seats out of every hold', () => {
+    expect(applySeatChange(snapshot, { status: 'SOLD', seatIds: ['A-3'] })).toEqual({
+      eventId: 'e1',
+      held: ['A-2'],
+      sold: ['A-3', 'B-1'],
+      mine: [],
+    });
+  });
+
+  it('frees released seats wherever they were', () => {
+    expect(applySeatChange(snapshot, { status: 'FREE', seatIds: ['A-3', 'B-1', 'Z-9'] })).toEqual({
+      eventId: 'e1',
+      held: ['A-2'],
+      sold: [],
+      mine: [],
+    });
+  });
+
+  it('never mutates the snapshot and ignores empty deltas', () => {
+    const copy = structuredClone(snapshot);
+    applySeatChange(snapshot, { status: 'SOLD', seatIds: ['A-2'] });
+    expect(snapshot).toEqual(copy);
+    expect(applySeatChange(snapshot, { status: 'FREE', seatIds: [] })).toBe(snapshot);
+  });
+
+  it('feeds straight into the seat states the map draws', () => {
+    const next = applySeatChange(snapshot, { status: 'HELD', seatIds: ['C-1'] });
+    expect(seatStates(next, ['C-1']).get('C-1')).toBe('held');
   });
 });

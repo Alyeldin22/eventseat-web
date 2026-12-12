@@ -397,7 +397,9 @@
       "activeHold": "You already have seats held for this event.",
       "continue": "Continue to checkout",
       "notOnSale": "Tickets for this event are not on sale.",
-      "holdNote": "Seats are held for you for a few minutes while you check out."
+      "holdNote": "Seats are held for you for a few minutes while you check out.",
+      "live": "Live: seats update as others book",
+      "notLive": "Updating every few seconds"
     },
     "checkout": {
       "title": "Checkout",

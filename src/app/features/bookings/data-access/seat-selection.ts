@@ -1,4 +1,5 @@
 import { type Seat, type Section, type SectionKind } from '../../venues/data-access/venue.models';
+import { type SeatsChangedMessage } from '../../../core/realtime/realtime.models';
 import { type SeatAvailability } from './booking.models';
 
 /** A seat with the row and section it belongs to, for labels and summaries. */
@@ -38,6 +39,44 @@ export function seatStates(
   for (const id of availability.mine) states.set(id, 'mine');
   for (const id of availability.sold) states.set(id, 'sold');
   return states;
+}
+
+/**
+ * Applies a live seat delta to an availability snapshot. Pure: returns a new
+ * snapshot (or the same one when nothing changed) and never mutates.
+ *
+ * - `HELD`: someone holds the seats. Held seats the buyer already owns stay
+ *   "mine"; the delta does not say whose hold it is, so new ones are "held".
+ * - `SOLD`: the seats are gone for good, for everyone.
+ * - `FREE`: released, cancelled or expired; the seats are available again.
+ */
+export function applySeatChange(
+  availability: SeatAvailability,
+  change: Pick<SeatsChangedMessage, 'seatIds' | 'status'>,
+): SeatAvailability {
+  const ids = new Set(change.seatIds);
+  if (ids.size === 0) return availability;
+  const without = (list: readonly string[]) => list.filter((id) => !ids.has(id));
+  const withAll = (list: readonly string[]) => [...without(list), ...ids].sort();
+
+  switch (change.status) {
+    case 'HELD':
+      return { ...availability, held: withAll(availability.held) };
+    case 'SOLD':
+      return {
+        ...availability,
+        held: without(availability.held),
+        mine: without(availability.mine),
+        sold: withAll(availability.sold),
+      };
+    case 'FREE':
+      return {
+        ...availability,
+        held: without(availability.held),
+        mine: without(availability.mine),
+        sold: without(availability.sold),
+      };
+  }
 }
 
 export function isSelectable(state: SeatState): boolean {
