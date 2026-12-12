@@ -174,6 +174,12 @@ const STATUS_BADGE: Record<EventStatus, string> = {
                         </button>
                       }
                       @if (event.status === 'PUBLISHED') {
+                        <a
+                          [routerLink]="['/organizer/events', event.id, 'check-in']"
+                          class="rounded-md bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-700"
+                          [attr.data-testid]="'check-in-' + event.id"
+                          >{{ t('organizer.actions.checkIn') }}</a
+                        >
                         <button
                           type="button"
                           class="rounded-md px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"

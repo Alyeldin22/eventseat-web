@@ -93,7 +93,13 @@
     "HOLD_ALREADY_ACTIVE": "You already have seats held for this event.",
     "BOOKING_EXPIRED": "Your seat hold has expired. Please choose your seats again.",
     "BOOKING_NOT_CANCELLABLE": "This booking can no longer be cancelled.",
-    "WAITLIST_ALREADY_JOINED": "You are already on the waitlist for this event."
+    "WAITLIST_ALREADY_JOINED": "You are already on the waitlist for this event.",
+    "TICKET_INVALID": "This is not a valid EventSeat ticket.",
+    "TICKET_NOT_FOUND": "We could not find this ticket.",
+    "TICKET_WRONG_EVENT": "This ticket is for another event.",
+    "TICKET_ALREADY_CHECKED_IN": "This ticket was already checked in.",
+    "TICKET_VOID": "This ticket was cancelled.",
+    "CHECK_IN_CLOSED": "Check-in is not open for this event right now."
   },
   "roles": {
     "ADMIN": "Admin",
@@ -174,7 +180,8 @@
       "edit": "Edit",
       "publish": "Publish",
       "cancel": "Cancel event",
-      "delete": "Delete"
+      "delete": "Delete",
+      "checkIn": "Check-in"
     },
     "confirm": {
       "cancel": "Cancel \"{{title}}\"? This cannot be undone.",
@@ -533,6 +540,39 @@
       "seatType": "Seat type",
       "code": "Ticket code",
       "booking": "View booking"
+    }
+  },
+  "checkIn": {
+    "title": "Check-in",
+    "back": "Back to my events",
+    "loading": "Loading check-in…",
+    "codeLabel": "Scan or type a ticket code",
+    "codePlaceholder": "ABCDE-12345",
+    "codeHint": "Hardware scanners work here too: they type the code and press Enter.",
+    "submit": "Check in",
+    "checking": "Checking…",
+    "admitted": "Admitted",
+    "rejectedTitle": "Not admitted",
+    "recent": "Recent scans",
+    "totals": "At the door",
+    "progress": "Share of ticket holders checked in",
+    "remaining": "Still to arrive",
+    "voided": "Cancelled tickets",
+    "window": "Check-in is open from {{opens}} until {{closes}}.",
+    "rejected": {
+      "TICKET_INVALID": "This code is not an EventSeat ticket. Ask for the QR code on the ticket page.",
+      "TICKET_NOT_FOUND": "No ticket with this code for this event.",
+      "TICKET_WRONG_EVENT": "This ticket is for {{eventTitle}} ({{startsAt}}).",
+      "TICKET_ALREADY_CHECKED_IN": "Already checked in at {{checkedInAt}}.",
+      "TICKET_VOID": "This ticket was cancelled with its booking.",
+      "CHECK_IN_CLOSED": "Check-in is open from {{opensAt}} until {{closesAt}}."
+    },
+    "camera": {
+      "title": "Camera",
+      "start": "Scan with the camera",
+      "stop": "Stop the camera",
+      "unsupported": "Camera scanning is not available in this browser. Type the code, or use a hardware scanner.",
+      "denied": "The camera could not be opened. Allow camera access and try again."
     }
   }
 }

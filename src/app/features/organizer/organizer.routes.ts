@@ -24,6 +24,11 @@ export const ORGANIZER_ROUTES: Routes = [
         title: 'EventSeat · Edit event',
       },
       {
+        path: 'events/:id/check-in',
+        loadComponent: () => import('./pages/check-in-page').then((m) => m.CheckInPage),
+        title: 'EventSeat · Check-in',
+      },
+      {
         path: 'venues/new',
         loadComponent: () => import('./pages/venue-form-page').then((m) => m.VenueFormPage),
         title: 'EventSeat · New venue',

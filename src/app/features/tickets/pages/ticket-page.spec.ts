@@ -68,6 +68,6 @@ describe('TicketPage', () => {
       .expectOne(`${BASE}/tickets/t1`)
       .flush(failure('TICKET_NOT_FOUND'), { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
-    expect(q('[role=alert]')?.textContent?.trim()).toBe('errors.TICKET_NOT_FOUND');
+    expect(q('[role=alert]')?.textContent?.trim()).toBe('We could not find this ticket.');
   });
 });
