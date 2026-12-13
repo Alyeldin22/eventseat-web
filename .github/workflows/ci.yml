@@ -53,3 +53,37 @@ jobs:
           name: eventseat-web-dist
           path: dist/eventseat-web/browser
           retention-days: 7
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: eventseat-web:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test (static files, SPA fallback, headers)
+        run: |
+          # An unreachable upstream is enough: these checks never reach the API.
+          docker run -d --name web -p 8080:8080 -e API_UPSTREAM=http://127.0.0.1:9 eventseat-web:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:8080/healthz && break; sleep 1; done
+          curl -fsS http://localhost:8080/ | grep -q '<es-root'
+          curl -fsS http://localhost:8080/events/some-id | grep -q '<es-root'
+          curl -fsS http://localhost:8080/i18n/ar.json > /dev/null
+          curl -fsSI http://localhost:8080/ | grep -qi '^x-content-type-options: nosniff'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/health/live)" = "502"
+
+      - name: Container logs
+        if: always()
+        run: docker logs web || true
