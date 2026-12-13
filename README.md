@@ -4,11 +4,11 @@
 
 Angular front end for **EventSeat**, an event-ticketing platform with interactive seat maps that update live, fair seat holds, smart pricing and QR tickets. Fully bilingual: **English and Arabic with complete right-to-left (RTL) layout**. The API lives in [eventseat-api](https://github.com/Alyeldin22/eventseat-api).
 
-> Work in progress - built in 7 daily steps. Roadmap and architecture: [eventseat-api/ROADMAP.md](https://github.com/Alyeldin22/eventseat-api/blob/main/ROADMAP.md) · [docs/ARCHITECTURE.md](https://github.com/Alyeldin22/eventseat-api/blob/main/docs/ARCHITECTURE.md)
+Built in 7 daily steps. Roadmap, architecture and deployment: [ROADMAP.md](https://github.com/Alyeldin22/eventseat-api/blob/main/ROADMAP.md) · [ARCHITECTURE.md](https://github.com/Alyeldin22/eventseat-api/blob/main/docs/ARCHITECTURE.md) · [DEPLOYMENT.md](https://github.com/Alyeldin22/eventseat-api/blob/main/docs/DEPLOYMENT.md) · API reference at `/api/docs` on the API.
 
 ## Tech stack
 
-Angular 20 (standalone components, Signals, OnPush everywhere) · RxJS · Angular Router (lazy features) · Socket.io client · Tailwind CSS v4 · Transloco · Karma + Jasmine · GitHub Actions
+Angular 20 (standalone components, Signals, OnPush everywhere) · RxJS · Angular Router (lazy features) · Socket.io client · Tailwind CSS v4 · Transloco · Karma + Jasmine · Docker (nginx) · Vercel · GitHub Actions
 
 ## Getting started
 
@@ -18,12 +18,51 @@ npm install
 npm start      # http://localhost:4200 - expects the API on http://localhost:4000
 ```
 
+### Docker
+
+```bash
+docker build -t eventseat-web .
+docker run -p 8080:8080 -e API_UPSTREAM=http://host.docker.internal:4000 eventseat-web
+```
+
+The image builds the app and serves it from unprivileged nginx (`nginx/default.conf.template`): hashed files are cached for a year, `index.html` and translations are revalidated, unknown paths fall back to `index.html`, security headers are set, and `/api` (REST and Socket.io, with WebSocket upgrades) is proxied to `API_UPSTREAM`, so the app and the API share one origin. The whole stack (MongoDB, API, web) runs with `docker compose` from [eventseat-api](https://github.com/Alyeldin22/eventseat-api#or-run-the-whole-stack-with-docker).
+
+### Deploying to Vercel
+
+`vercel.json` sets the build, the output directory (`dist/eventseat-web/browser`), the SPA fallback, security headers and a rewrite of `/api/*` to the API: replace `https://api.eventseat.example` with your API's URL. Vercel rewrites do not carry WebSocket upgrades, so the Socket.io client tries WebSocket first and falls back to long-polling (`tryAllTransports`). For WebSockets end to end, serve the API on a sibling subdomain and point `apiBaseUrl` in `src/environments/environment.ts` at it; see [DEPLOYMENT.md](https://github.com/Alyeldin22/eventseat-api/blob/main/docs/DEPLOYMENT.md).
+
 | Script                               | What it does                                |
 | ------------------------------------ | ------------------------------------------- |
 | `npm start`                          | Dev server                                  |
 | `npm run build`                      | Production build to `dist/eventseat-web`    |
 | `npm test` / `npm run test:ci`       | Unit tests (watch / headless with coverage) |
 | `npm run lint` / `npm run typecheck` | angular-eslint / `tsc` for app and specs    |
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Pages["features/*/pages (routed, lazy)"]
+    P[EventList · EventDetails · SeatSelection · Booking · Tickets · CheckIn · Organizer]
+  end
+  subgraph Stores["features/*/data-access (signal stores)"]
+    S[EventListStore · SeatSelectionStore · BestSeatsStore · CheckInStore · NotificationsStore]
+  end
+  subgraph Core["core/"]
+    AS[AuthStore<br/>access token in memory]
+    API[ApiClient + typed feature APIs]
+    INT[Interceptors<br/>auth + refresh · Accept-Language · errors]
+    RT[RealtimeService<br/>one Socket.io connection]
+    I18N[LanguageService<br/>lang + dir=rtl]
+  end
+  P -->|signals| S
+  S --> API --> INT -->|"HTTP /api/v1"| BE[(EventSeat API)]
+  S --> RT <-->|"seats:changed · notification:new"| BE
+  INT --> AS
+  P --> I18N
+```
+
+Components render signals and forward user intent; stores own state and side effects; pure functions next to the stores (`seat-selection.ts`, `price-breakdown.ts`, `event-query.ts`, ...) hold the logic and are unit-tested on their own.
 
 ## Project structure
 
@@ -122,6 +161,23 @@ Pure mapping logic (form ↔ API payload, URL ↔ query, seat-map bounds, money)
 - Layout uses logical Tailwind utilities (`ms-*`, `ps-*`, `text-start`, `start-*`) so it mirrors automatically in Arabic. Arabic uses the Cairo typeface.
 - Dates use Angular's locale data (Arabic is registered in `provideI18n()`); prices use `Intl.NumberFormat` (`ar-EG` digits in Arabic) through the `money` pipe.
 - API errors carry stable codes; `ApiError.translationKey` maps them to `errors.<CODE>` so every server error is shown in the user's language.
+
+## Screenshots
+
+To capture from a running stack (`docker compose up` in eventseat-api, then the demo seed), in English and in Arabic (RTL):
+
+| Screen                                                                       | Route                                                          |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Event list with search, category chips and sort                              | `/events`                                                      |
+| Event details with live prices and seat-map preview                          | `/events/:id`                                                  |
+| Seat picker with the best-seats finder, live badge and price summary         | `/events/:id/book`                                             |
+| Checkout with the hold countdown                                             | `/bookings/:id`                                                |
+| My bookings                                                                  | `/bookings`                                                    |
+| My tickets and a ticket with its QR code                                     | `/tickets`, `/tickets/:id`                                     |
+| Notifications panel and page                                                 | header bell, `/notifications`                                  |
+| Organizer dashboard, event form (pricing rules), venue form (layout preview) | `/organizer`, `/organizer/events/new`, `/organizer/venues/new` |
+| Organizer check-in screen                                                    | `/organizer/events/:id/check-in`                               |
+| Login and register                                                           | `/auth/login`, `/auth/register`                                |
 
 ## Contributing
 
