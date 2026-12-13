@@ -1,6 +1,6 @@
 {
   "name": "eventseat-web",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "EventSeat web app: Angular, Signals, Tailwind CSS, English + Arabic (RTL).",
   "license": "MIT",
