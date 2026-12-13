@@ -29,7 +29,10 @@ export const SOCKET_FACTORY = new InjectionToken<SocketFactory>('SOCKET_FACTORY'
       path: options.path,
       auth: options.auth,
       autoConnect: false,
+      // WebSocket first; if a proxy or CDN in front of the API cannot pass the
+      // upgrade (e.g. a rewrite on a static host), fall back to long-polling.
       transports: ['websocket', 'polling'],
+      tryAllTransports: true,
       reconnectionDelayMax: 10_000,
     }),
 });
